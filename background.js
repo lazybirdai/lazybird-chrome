@@ -1,0 +1,265 @@
+// Background service worker: context menu, keyboard shortcuts and the message
+// hub between the popup, the page player and the offscreen audio document.
+
+import { splitIntoChunks } from './lib/chunks.js';
+import { getSettings, setSettings, getApiKey, setApiKey } from './lib/storage.js';
+import { DEFAULT_VOICE } from './lib/api.js';
+
+const OFFSCREEN_PATH = 'offscreen/offscreen.html';
+const MENU_SELECTION = 'lb-read-selection';
+const MENU_PAGE = 'lb-read-page';
+const SIGN_IN_MESSAGE = 'Sign in first: open the Lazybird toolbar icon and enter your email.';
+
+chrome.runtime.onInstalled.addListener((details) => {
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({ id: MENU_SELECTION, title: 'Read with Lazybird', contexts: ['selection'] });
+    chrome.contextMenus.create({ id: MENU_PAGE, title: 'Read this page with Lazybird', contexts: ['page'] });
+  });
+  if (details.reason === 'install') {
+    chrome.tabs.create({ url: chrome.runtime.getURL('welcome/welcome.html') });
+  }
+});
+
+/** Runs in the page. Must be self-contained: it is serialized into the tab. */
+function extractText(scope) {
+  const MAX = 20000;
+  const title = document.title || location.hostname;
+  const selection = String(window.getSelection ? window.getSelection() : '').trim();
+  if (scope === 'selection' || (scope === 'auto' && selection)) {
+    return { title, text: selection, source: 'selection' };
+  }
+
+  const SKIP = [
+    'script', 'style', 'noscript', 'template', 'svg', 'canvas', 'iframe', 'object', 'embed',
+    'video', 'audio', 'nav', 'footer', 'aside', 'header', 'form', 'button', 'input', 'select',
+    'textarea', 'dialog', '[hidden]', '[aria-hidden="true"]', '[role="navigation"]',
+    '[role="banner"]', '[role="contentinfo"]', '[role="complementary"]', '[role="dialog"]',
+    '[role="search"]', '[role="menu"]', 'figure', 'table', 'sup', '.reference', '.navbox',
+    '.reflist', '.references', '.mw-references-wrap', '.mw-editsection', '.hatnote',
+    '.catlinks', '.printfooter', '.toc', '#toc', '.share', '.sharing', '.social', '.comments',
+    '#comments', '.advertisement', '.ad', '[class*="cookie"]',
+  ].join(',');
+
+  const textLen = (el) => (el.textContent || '').replace(/\s+/g, ' ').trim().length;
+  const linkDensity = (el) => {
+    const total = textLen(el);
+    if (!total) return 1;
+    let links = 0;
+    el.querySelectorAll('a').forEach((a) => {
+      links += textLen(a);
+    });
+    return Math.min(1, links / total);
+  };
+
+  // 1. Prefer an explicit article or main region when it has real text.
+  let root = null;
+  let best = 0;
+  document.querySelectorAll('article, main, [role="main"]').forEach((el) => {
+    const n = textLen(el);
+    if (n > best) {
+      best = n;
+      root = el;
+    }
+  });
+
+  // 2. Otherwise score each container by the paragraph text it holds.
+  if (!root || best < 400) {
+    const scores = new Map();
+    document.querySelectorAll('p').forEach((p) => {
+      if (p.closest(SKIP)) return;
+      const n = textLen(p);
+      if (n < 40) return;
+      let parent = p.parentElement;
+      for (let depth = 0; parent && depth < 3; depth++, parent = parent.parentElement) {
+        scores.set(parent, (scores.get(parent) || 0) + n / (1 + depth));
+      }
+    });
+    let bestScore = 0;
+    scores.forEach((score, el) => {
+      const weighted = score * (1 - linkDensity(el));
+      if (weighted > bestScore && el !== document.body) {
+        bestScore = weighted;
+        root = el;
+      }
+    });
+    if (!root) root = document.body;
+  }
+
+  // 3. Copy the region, drop the skipped parts, and keep one line per block.
+  const clone = root.cloneNode(true);
+  clone.querySelectorAll(SKIP).forEach((n) => n.remove());
+  const BLOCK = new Set([
+    'P', 'DIV', 'SECTION', 'ARTICLE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI', 'UL', 'OL',
+    'BLOCKQUOTE', 'PRE', 'DD', 'DT', 'DL', 'TR', 'TD', 'TH', 'FIGCAPTION', 'BR',
+  ]);
+  let out = '';
+  let lastBlock = null;
+  const walker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    let block = node.parentElement;
+    while (block && block !== clone && !BLOCK.has(block.tagName)) block = block.parentElement;
+    if (block !== lastBlock) {
+      out += '\n';
+      lastBlock = block;
+    }
+    out += node.nodeValue;
+  }
+  let text = out
+    .split('\n')
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter((line) => line.length > 1)
+    .join('\n');
+  if (text.length > MAX) {
+    const cut = text.lastIndexOf('\n', MAX);
+    text = text.slice(0, cut > 0 ? cut : MAX);
+  }
+  return { title, text, source: 'page' };
+}
+
+function isReadable(url = '') {
+  return /^https?:\/\//.test(url) && !/^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore)/.test(url);
+}
+
+async function showPlayer(tabId) {
+  await chrome.scripting.executeScript({ target: { tabId }, files: ['content/player.js'] });
+  await chrome.tabs.sendMessage(tabId, { type: 'lb-show' }).catch(() => {});
+}
+
+async function ensureOffscreen() {
+  if (await chrome.offscreen.hasDocument()) return;
+  await chrome.offscreen.createDocument({
+    url: OFFSCREEN_PATH,
+    reasons: ['AUDIO_PLAYBACK'],
+    justification: 'Play the speech Lazybird generates for the page the user asked to read.',
+  });
+}
+
+/** Reads the selection (scope 'selection'), the page ('page') or either ('auto'). */
+async function readTab(tab, scope) {
+  if (!tab || tab.id === undefined) throw new Error('Open a web page first.');
+  if (!isReadable(tab.url)) {
+    throw new Error("Lazybird can't read this page. Open a regular web page (http or https) and try again.");
+  }
+  const apiKey = await getApiKey();
+  if (!apiKey) throw new Error(SIGN_IN_MESSAGE);
+
+  let extracted;
+  try {
+    const [injection] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: extractText,
+      args: [scope],
+    });
+    extracted = injection && injection.result;
+  } catch (err) {
+    throw new Error("Lazybird can't read this page. Reload it and try again.");
+  }
+  if (!extracted || !extracted.text) {
+    throw new Error(scope === 'selection' ? 'Select some text on the page first.' : 'No readable text found on this page.');
+  }
+
+  const settings = await getSettings();
+  const chunks = splitIntoChunks(extracted.text);
+  await showPlayer(tab.id);
+  await chrome.storage.session.set({ readTabId: tab.id });
+  await ensureOffscreen();
+  await chrome.runtime.sendMessage({
+    target: 'offscreen',
+    type: 'start',
+    chunks,
+    title: extracted.title,
+    voiceId: (settings.voice || DEFAULT_VOICE).id,
+    rate: settings.speed || 1,
+    apiKey,
+  });
+  return { title: extracted.title, chunks: chunks.length, source: extracted.source };
+}
+
+/** Shows an error in the page player (used when the read came from a menu or shortcut). */
+async function reportToTab(tab, message) {
+  if (!tab || tab.id === undefined || !isReadable(tab.url)) return;
+  try {
+    await showPlayer(tab.id);
+    await chrome.tabs.sendMessage(tab.id, { type: 'lb-error', message });
+  } catch (err) {
+    // The page can't take the player (for example, an unloaded tab); nothing else to do.
+  }
+}
+
+async function runFromMenu(tab, scope) {
+  try {
+    await readTab(tab, scope);
+  } catch (err) {
+    await reportToTab(tab, err.message);
+  }
+}
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === MENU_SELECTION) runFromMenu(tab, 'selection');
+  if (info.menuItemId === MENU_PAGE) runFromMenu(tab, 'page');
+});
+
+chrome.commands.onCommand.addListener(async (command) => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (command === 'read-selection-or-page') runFromMenu(tab, 'auto');
+  if (command === 'toggle-playback') control('toggle');
+});
+
+/** Forwards a playback control to the offscreen player. */
+async function control(action, value) {
+  if (action === 'rate') await setSettings({ speed: value });
+  if (!(await chrome.offscreen.hasDocument())) return;
+  await chrome.runtime.sendMessage({ target: 'offscreen', type: action, value }).catch(() => {});
+}
+
+/** Keeps the last player state so the popup can show it. Relays it to the page player. */
+async function handleOffscreenState(state) {
+  await chrome.storage.session.set({ lbState: state });
+  const { readTabId } = await chrome.storage.session.get('readTabId');
+  if (readTabId !== undefined) {
+    chrome.tabs.sendMessage(readTabId, { type: 'lb-state', state }).catch(() => {});
+  }
+  if (state.status === 'idle' || state.status === 'done' || state.status === 'error') {
+    if (await chrome.offscreen.hasDocument()) await chrome.offscreen.closeDocument().catch(() => {});
+  }
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg) return false;
+  const respond = (promise) => {
+    promise.then(
+      (data) => sendResponse({ ok: true, data }),
+      (err) => sendResponse({ ok: false, error: err.message || String(err) })
+    );
+    return true; // keep the channel open for the async answer
+  };
+
+  switch (msg.type) {
+    case 'lb-offscreen-state':
+      handleOffscreenState(msg.state);
+      return false;
+    case 'lb-read':
+      // Popup buttons: the popup passes the tab it was opened on.
+      return respond(
+        (async () => {
+          const tab = await chrome.tabs.get(msg.tabId);
+          return readTab(tab, msg.scope);
+        })()
+      );
+    case 'lb-control':
+      return respond(control(msg.action, msg.value));
+    case 'lb-get-state':
+      return respond(chrome.storage.session.get('lbState').then((s) => s.lbState || { status: 'idle' }));
+    case 'lb-sign-out':
+      return respond(
+        (async () => {
+          await control('stop');
+          await setApiKey('');
+          await chrome.storage.session.remove(['lbState', 'readTabId']);
+        })()
+      );
+    default:
+      return false;
+  }
+});
