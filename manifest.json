@@ -33,6 +33,16 @@
   "host_permissions": [
     "https://api.lazybird.app/*"
   ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "fonts/dm-sans.woff2"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
   "commands": {
     "read-selection-or-page": {
       "suggested_key": {

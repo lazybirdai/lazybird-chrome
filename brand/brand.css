@@ -1,0 +1,121 @@
+/* Lazybird brand for the extension pages (popup, welcome). Tokens come from the
+   website's theme (app/theme-tokens.js and app/src/components/Button.tsx). The font is
+   DM Sans, bundled here because the extension's CSP can't load Google Fonts. */
+
+@font-face {
+  font-family: "DM Sans";
+  src: url("../fonts/dm-sans.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  --primary: #B44A12;        /* primary-600: buttons, links */
+  --primary-hover: #97390B;  /* primary-700 */
+  --primary-tint: #FBF3EA;   /* primary-50 */
+  --primary-edge: #F1DCC6;
+  --primary-ring: #F6DFC9;   /* primary-100: focus ring */
+  --accent: #F98003;         /* brand orange */
+  --brand-red: #F63912;      /* brand red, start of the logo gradient */
+  --ink: #414141;            /* body text */
+  --ink-strong: #0B122C;     /* headings, dark surfaces */
+  --muted: #6B6862;
+  --line: #E9E4DE;
+  --line-strong: #D6CDC2;
+  --cream: #FCF5EE;
+  --page: #FFFFFF;
+  --danger: #B3260B;
+  --track: #F2EEE9;
+  --shadow-card: 8px 8px 30px 0 rgba(28, 40, 80, 0.12);
+  --font: "DM Sans", "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--page);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { margin: 0; color: var(--ink-strong); font-weight: 700; letter-spacing: -0.01em; }
+p { margin: 0; }
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 3px solid var(--primary-ring); outline-offset: 2px; }
+
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.error { color: var(--danger); font-size: 13px; }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+/* Buttons: pill shape, bold label, the website's hover and focus behaviour */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 9px 20px; border-radius: 999px; border: 1px solid transparent;
+  font: inherit; font-weight: 700; font-size: 14px; cursor: pointer;
+  transition: background-color .15s, border-color .15s, color .15s, transform .15s;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: none; }
+.btn:disabled { opacity: .55; cursor: default; transform: none; }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn.primary { background: var(--primary); color: #fff; }
+.btn.primary:hover { background: var(--primary-hover); }
+.btn.secondary { background: #fff; color: var(--ink-strong); border-color: var(--line-strong); }
+.btn.secondary:hover { border-color: var(--primary); color: var(--primary); }
+.btn.block { width: 100%; }
+.btn.lg { min-height: 52px; font-size: 16px; }
+
+.link-btn {
+  border: 0; background: none; padding: 4px 0; font: inherit; font-size: 13px; font-weight: 600;
+  color: var(--primary); cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.link-btn:hover { text-decoration: underline; }
+.link-btn svg { width: 16px; height: 16px; flex: none; }
+.link-btn:disabled { opacity: .55; cursor: default; }
+
+.icon-btn {
+  width: 36px; height: 36px; flex: none; padding: 0; border-radius: 50%;
+  display: inline-grid; place-items: center; cursor: pointer;
+  border: 1px solid var(--line-strong); background: #fff; color: var(--ink-strong);
+}
+.icon-btn:hover { border-color: var(--primary); color: var(--primary); }
+.icon-btn svg { width: 16px; height: 16px; }
+.icon-btn.solid { background: var(--primary); border-color: var(--primary); color: #fff; }
+.icon-btn.solid:hover { background: var(--primary-hover); color: #fff; }
+
+/* Form fields */
+label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-strong); }
+input[type="email"], input[type="text"], input[type="password"], input[type="search"], input[type="number"] {
+  width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 12px;
+  border: 1px solid var(--line-strong); background: #fff; color: var(--ink-strong);
+  font: inherit; font-size: 15px; font-weight: 500;
+}
+input::placeholder { color: #A8A29B; font-weight: 400; }
+input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-ring); }
+
+.pill {
+  display: inline-block; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+  background: var(--primary-tint); border: 1px solid var(--primary-edge);
+  color: var(--primary-hover); font-size: 11px; font-weight: 600; line-height: 1.5;
+}
+
+/* Voice avatars: the photo when there is one, otherwise the initial on the brand gradient */
+.avatar { border-radius: 50%; object-fit: cover; background: var(--cream); flex: none; display: block; }
+.avatar-fallback {
+  display: grid; place-items: center; border-radius: 50%; flex: none; color: #fff; font-weight: 700;
+  background: linear-gradient(135deg, var(--brand-red), var(--accent));
+}
+
+kbd {
+  display: inline-block; min-width: 26px; padding: 2px 7px; border-radius: 7px; text-align: center;
+  background: #fff; color: var(--ink-strong); border: 1px solid var(--line-strong); border-bottom-width: 3px;
+  font: 700 13px/1.35 var(--font);
+}

@@ -4,60 +4,77 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Welcome to Lazybird</title>
+    <link rel="stylesheet" href="../brand/brand.css" />
     <link rel="stylesheet" href="welcome.css" />
   </head>
   <body>
-    <main class="wrap">
-      <header>
-        <img src="../icons/icon-48.png" width="48" height="48" alt="" />
-        <h1>Welcome to Lazybird</h1>
-        <p class="lead">Read any web page aloud in natural AI voices. Sign in once, then select text and press play.</p>
+    <div class="page">
+      <header class="hero">
+        <img class="logo" src="../icons/logo.svg" width="64" height="64" alt="" />
+        <h1>Hear any page in a natural voice</h1>
+        <p class="lead">Select text or open an article, press a key, and listen while you work.</p>
       </header>
 
-      <section class="card" id="step-sign-in">
-        <h2>1. Sign in</h2>
-        <div id="connect">
-          <form id="email-form" class="stack">
-            <label>Email
+      <section class="card signin" id="step-sign-in">
+        <div class="card-head">
+          <span class="num">1</span>
+          <h2 id="sign-title">Sign in</h2>
+        </div>
+        <div id="connect" class="stack">
+          <form id="email-form" class="form-row">
+            <label class="field grow">Email
               <input id="email" type="email" autocomplete="email" required placeholder="you@example.com" />
             </label>
-            <button id="email-button" class="primary" type="submit">Send sign-in code</button>
+            <button id="email-button" class="btn primary" type="submit">Send sign-in code</button>
           </form>
           <form id="code-form" class="stack" hidden>
-            <p id="code-sent" class="muted"></p>
-            <label>6-digit code
-              <input id="code" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="123456" />
-            </label>
-            <button id="code-button" class="primary" type="submit">Sign in</button>
-            <button id="code-back" class="link" type="button">Use a different email</button>
+            <p id="code-sent" class="muted small"></p>
+            <div class="form-row">
+              <label class="field grow">6-digit code
+                <input id="code" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="123456" />
+              </label>
+              <button id="code-button" class="btn primary" type="submit">Sign in</button>
+            </div>
+            <button id="code-back" class="link-btn" type="button">Use a different email</button>
           </form>
           <form id="key-form" class="stack" hidden>
-            <label>API key
-              <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" />
-            </label>
-            <button id="key-button" class="primary" type="submit">Use this key</button>
-            <button id="key-back" class="link" type="button">Back to email sign-in</button>
+            <div class="form-row">
+              <label class="field grow">API key
+                <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" />
+              </label>
+              <button id="key-button" class="btn primary" type="submit">Use this key</button>
+            </div>
+            <button id="key-back" class="link-btn" type="button">Back to email sign-in</button>
           </form>
-          <button id="use-key" class="link" type="button">Paste an API key instead</button>
-          <p class="muted small">
-            Need a key? Create one at <a id="platform-link" href="https://www.lazybird.app/platform" target="_blank" rel="noopener">lazybird.app/platform</a>.
-          </p>
+          <div class="row between">
+            <button id="use-key" class="link-btn" type="button">Paste an API key instead</button>
+            <span class="small muted">No key? <a id="platform-link" href="https://www.lazybird.app/platform" target="_blank" rel="noopener">Get one here</a></span>
+          </div>
           <p id="connect-error" class="error" role="alert" hidden></p>
         </div>
         <p id="signed-in" class="success" hidden>
-          You're signed in. Next, open any article, select a paragraph, and press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>.
+          You're signed in. Next, open any article, select a paragraph, and press the shortcut below.
         </p>
       </section>
 
-      <section class="card">
-        <h2>2. Read</h2>
-        <ul>
-          <li>Select text, then right-click and choose <strong>Read with Lazybird</strong>.</li>
-          <li>Press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> to read the selection, or the whole page when nothing is selected.</li>
-          <li>Press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd> to play or pause.</li>
-          <li>Use the toolbar icon to pick a voice, set the speed, or download an MP3 of the selection.</li>
-        </ul>
-        <p class="muted small">You can change the shortcuts at chrome://extensions/shortcuts.</p>
+      <section class="steps" aria-label="How it works">
+        <article class="step">
+          <span class="num">2</span>
+          <h3>Select or open</h3>
+          <p>Highlight a paragraph, or open any article to read the whole page.</p>
+        </article>
+        <article class="step">
+          <span class="num">3</span>
+          <h3>Start reading</h3>
+          <p class="keys"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>L</kbd></p>
+          <p>Reads the selection, or the page when nothing is selected.</p>
+        </article>
+        <article class="step">
+          <span class="num">4</span>
+          <h3>Play or pause</h3>
+          <p class="keys"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>Y</kbd></p>
+          <p>Works from any tab. Change shortcuts at chrome://extensions/shortcuts.</p>
+        </article>
       </section>
 
       <footer class="links">
@@ -67,7 +84,7 @@
         <a href="https://www.lazybird.app/privacy" target="_blank" rel="noopener">Privacy</a>
         <a href="https://www.lazybird.app/contact-us" target="_blank" rel="noopener">Support</a>
       </footer>
-    </main>
+    </div>
     <script type="module" src="welcome.js"></script>
   </body>
 </html>

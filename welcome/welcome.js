@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 function showSignedIn() {
   $('connect').hidden = true;
   $('signed-in').hidden = false;
-  $('step-sign-in').querySelector('h2').textContent = '1. Signed in';
+  $('step-sign-in').querySelector('h2').textContent = 'Signed in';
 }
 
 mountConnect($('connect'), { onSignedIn: showSignedIn });

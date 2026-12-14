@@ -1,7 +1,7 @@
 // Toolbar popup: sign-in, read buttons, now-playing controls, voice picker,
 // speed, MP3 download of the selection, and sign-out.
 
-import { getSettings, setSettings, setApiKey } from '../lib/storage.js';
+import { getSettings, setSettings } from '../lib/storage.js';
 import { getMe, listVoices, generateSpeech, DEFAULT_VOICE, PRICING_URL } from '../lib/api.js';
 import { splitIntoChunks } from '../lib/chunks.js';
 import { mountConnect } from '../lib/connect.js';
@@ -9,6 +9,7 @@ import { mountConnect } from '../lib/connect.js';
 const $ = (id) => document.getElementById(id);
 const MAX_DOWNLOAD_CHARS = 5000;
 const SEARCH_DELAY_MS = 300;
+const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor"/></svg>';
 const languageNames = new Intl.DisplayNames(['en'], { type: 'language' });
 
 let settings = null;
@@ -69,6 +70,7 @@ function showView(id) {
     $(view).hidden = view !== id;
   });
   $('footer').hidden = id === 'connect';
+  $('chip').hidden = id === 'connect';
 }
 
 function languageOf(code) {
@@ -80,12 +82,42 @@ function languageOf(code) {
   }
 }
 
-function voiceMeta(voice) {
+/** The voice's photo, or its first letter on the brand gradient when there is none. */
+function avatarNode(voice, size = 40) {
+  if (voice.avatar) {
+    const img = document.createElement('img');
+    img.className = 'avatar';
+    img.src = voice.avatar;
+    img.alt = '';
+    img.width = size;
+    img.height = size;
+    return img;
+  }
+  const fallback = document.createElement('div');
+  fallback.className = 'avatar-fallback';
+  fallback.setAttribute('aria-hidden', 'true');
+  fallback.style.width = size + 'px';
+  fallback.style.height = size + 'px';
+  fallback.textContent = (voice.displayName || '?').charAt(0).toUpperCase();
+  return fallback;
+}
+
+/** Small tag pills for a voice: its language, then its style labels. */
+function tagPills(voice, max = 3) {
+  const tags = [];
   const language = languageOf(voice.language);
-  const description = voice.description || '';
-  // Many descriptions already name the accent; skip repeating it.
-  const shownLanguage = language && description.toLowerCase().includes(language.toLowerCase()) ? '' : language;
-  return [shownLanguage, description].filter(Boolean).join(' · ');
+  if (language) tags.push(language);
+  for (const label of voice.labels || []) {
+    if (tags.length >= max) break;
+    if (!tags.includes(label)) tags.push(label);
+  }
+  if (!tags.length && voice.description) tags.push(voice.description);
+  return tags.slice(0, max).map((text) => {
+    const pill = document.createElement('span');
+    pill.className = 'pill';
+    pill.textContent = text;
+    return pill;
+  });
 }
 
 function pickVoice(voice) {
@@ -94,6 +126,7 @@ function pickVoice(voice) {
     displayName: voice.displayName,
     language: voice.language || '',
     description: voice.description || '',
+    labels: (voice.labels || []).slice(0, 4),
     avatar: voice.avatar || '',
     previewUrl: voice.previewUrl || '',
   };
@@ -113,7 +146,7 @@ const connect = mountConnect($('connect'), {
 async function init() {
   settings = await getSettings();
   apiKey = settings.apiKey;
-  $('speed').value = String(settings.speed || 1);
+  setSpeedUI(settings.speed || 1);
   if (!apiKey) {
     showView('connect');
     return;
@@ -136,6 +169,8 @@ async function loadAccount() {
     const credits = me.credits ? `${me.credits.remaining.toLocaleString('en-US')} credits left` : '';
     const plan = me.plan && me.plan.name ? `${me.plan.name} plan` : '';
     $('account').textContent = [me.email, plan, credits].filter(Boolean).join(' · ');
+    $('chip-initial').textContent = (me.email || '?').charAt(0).toUpperCase();
+    $('chip-plan').textContent = me.plan && me.plan.name ? me.plan.name : 'Signed in';
   } catch (err) {
     if (err.code === 'signin') {
       await signOut('Your sign-in has expired. Sign in again.');
@@ -191,8 +226,10 @@ async function refreshNow() {
     return;
   }
   now.hidden = false;
+  const playing = state.status === 'playing' || state.status === 'loading';
+  now.classList.toggle('playing', playing);
+  $('now-toggle').setAttribute('aria-label', playing ? 'Pause' : 'Play');
   $('now-title').textContent = state.title || 'Lazybird';
-  $('now-toggle').textContent = state.status === 'playing' || state.status === 'loading' ? 'Pause' : 'Play';
   if (state.status === 'error') {
     $('now-status').textContent = '';
     setError('error', { message: state.message || 'Something went wrong.', code: state.code || '' });
@@ -204,11 +241,15 @@ async function refreshNow() {
 function renderVoice() {
   const voice = settings.voice || DEFAULT_VOICE;
   $('voice-name').textContent = voice.displayName;
-  $('voice-meta').textContent = voiceMeta(voice);
-  const avatar = $('voice-avatar');
-  avatar.src = voice.avatar || '';
-  avatar.hidden = !voice.avatar;
+  $('voice-art').replaceChildren(avatarNode(voice, 52));
+  $('voice-tags').replaceChildren(...tagPills(voice));
   $('voice-preview').hidden = !voice.previewUrl;
+}
+
+function setSpeedUI(speed) {
+  for (const button of $('speed').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(Number(button.dataset.speed) === Number(speed)));
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -248,47 +289,56 @@ async function loadVoices(q, cursorSection = '') {
   }
 }
 
+/** One voice: the whole row picks it; the icon button previews it. */
 function voiceRow(voice) {
   const row = document.createElement('div');
   row.className = 'voice-row';
-  if (voice.avatar) {
-    const img = document.createElement('img');
-    img.src = voice.avatar;
-    img.alt = '';
-    row.append(img);
+  row.setAttribute('role', 'button');
+  row.tabIndex = 0;
+  const current = settings.voice || DEFAULT_VOICE;
+  if (current.id === voice.id) {
+    row.classList.add('selected');
+    row.setAttribute('aria-current', 'true');
   }
+
   const info = document.createElement('div');
   info.className = 'info';
   const name = document.createElement('div');
   name.className = 'name';
   name.textContent = voice.displayName;
-  const meta = document.createElement('div');
-  meta.className = 'muted small';
-  meta.textContent = voiceMeta(voice);
-  info.append(name, meta);
+  const pills = document.createElement('div');
+  pills.className = 'pills';
+  pills.append(...tagPills(voice, 3));
+  info.append(name, pills);
 
   const preview = document.createElement('button');
   preview.type = 'button';
-  preview.textContent = 'Preview';
+  preview.className = 'icon-btn';
+  preview.setAttribute('aria-label', `Preview ${voice.displayName}`);
+  preview.innerHTML = PLAY_ICON;
   preview.disabled = !voice.previewUrl;
-  preview.addEventListener('click', () => {
+  preview.addEventListener('click', (event) => {
+    event.stopPropagation();
     const player = $('preview');
     player.src = voice.previewUrl;
     player.play().catch(() => {});
   });
 
-  const choose = document.createElement('button');
-  choose.type = 'button';
-  choose.className = 'primary';
-  choose.textContent = 'Use';
-  choose.addEventListener('click', async () => {
+  const choose = async () => {
     settings = { ...settings, voice: pickVoice(voice) };
     await setSettings({ voice: settings.voice });
     renderVoice();
     showView('home');
+  };
+  row.addEventListener('click', choose);
+  row.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      choose();
+    }
   });
 
-  row.append(info, preview, choose);
+  row.append(avatarNode(voice, 40), info, preview);
   return row;
 }
 
@@ -309,8 +359,8 @@ function renderVoiceList() {
     if (state.cursor) {
       const more = document.createElement('button');
       more.type = 'button';
-      more.className = 'more';
-      more.textContent = 'Load more';
+      more.className = 'link-btn more';
+      more.textContent = 'Load more voices';
       more.addEventListener('click', () => {
         more.disabled = true;
         loadVoices(voices.q, section);
@@ -320,7 +370,7 @@ function renderVoiceList() {
   }
   if (!any) {
     const empty = document.createElement('p');
-    empty.className = 'muted small';
+    empty.className = 'muted small empty';
     empty.textContent = 'No voices match that search.';
     list.append(empty);
   }
@@ -354,8 +404,11 @@ $('now-stop').addEventListener('click', async () => {
   $('now').hidden = true;
 });
 
-$('speed').addEventListener('change', async (event) => {
-  const speed = Number(event.target.value);
+$('speed').addEventListener('click', async (event) => {
+  const button = event.target.closest('button[data-speed]');
+  if (!button) return;
+  const speed = Number(button.dataset.speed);
+  setSpeedUI(speed);
   settings = { ...settings, speed };
   await sendToBackground({ type: 'lb-control', action: 'rate', value: speed }).catch(() => setSettings({ speed }));
 });
@@ -419,4 +472,3 @@ $('download').addEventListener('click', async () => {
 $('sign-out').addEventListener('click', () => signOut(''));
 
 init();
-
