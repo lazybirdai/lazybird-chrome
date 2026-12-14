@@ -2,6 +2,7 @@
 // hub between the popup, the page player and the offscreen audio document.
 
 import { getSettings, setSettings, getApiKey, setApiKey, getDeviceId } from './lib/storage.js';
+import { DOC_ORIGINS } from './lib/docs.js';
 import { DEFAULT_VOICE } from './lib/api.js';
 
 const OFFSCREEN_PATH = 'offscreen/offscreen.html';
@@ -134,6 +135,51 @@ function extractText(scope) {
   return { title, text, source: 'page' };
 }
 
+const DOC_URL = /^https:\/\/docs\.google\.com\/document\/d\/([A-Za-z0-9_-]+)/;
+
+
+/** Runs in a Google Docs tab: the document's title, for the library name. */
+function docTitle() {
+  return document.title.replace(/\s*-\s*Google Docs\s*$/, '');
+}
+
+/**
+ * The text of a Google Doc through its plain-text export, fetched by the service worker with the reader's
+ * own sign-in (credentials: include). Docs draws its pages on a canvas, so the page text is not used.
+ * The export redirects to a file host, which the content script can't read (CORS); the worker can, with
+ * the optional host access above.
+ */
+async function readGoogleDoc(tab, docId) {
+  if (!(await chrome.permissions.contains({ origins: DOC_ORIGINS }))) {
+    const err = new Error('Allow Google Docs in the Lazybird popup once, then try again.');
+    err.code = 'docs-permission';
+    throw err;
+  }
+  let response;
+  try {
+    response = await fetch(`https://docs.google.com/document/d/${docId}/export?format=txt`, { credentials: 'include' });
+  } catch (err) {
+    throw new Error("Lazybird couldn't reach this Google Doc. Check your connection and try again.");
+  }
+  if (!response.ok) {
+    throw new Error(
+      response.status === 403
+        ? "This Google Doc can't be read: its owner has turned off viewing or download."
+        : "Lazybird couldn't open this Google Doc. Check that you can view it, then try again."
+    );
+  }
+  const text = (await response.text()).replace(/^\uFEFF/, '').trim();
+  if (!text) throw new Error('This Google Doc has no text to read.');
+  let title = 'Google Doc';
+  try {
+    const [injection] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: docTitle });
+    title = (injection && injection.result) || title;
+  } catch (err) {
+    // The title is only for the library name; the default is fine.
+  }
+  return { title, text, source: 'page' };
+}
+
 function isReadable(url = '') {
   return /^https?:\/\//.test(url) && !/^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore)/.test(url);
 }
@@ -170,15 +216,24 @@ async function readTab(tab, scope) {
   if (!apiKey) throw new Error(SIGN_IN_MESSAGE);
 
   let extracted;
-  try {
-    const [injection] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: extractText,
-      args: [scope],
-    });
-    extracted = injection && injection.result;
-  } catch (err) {
-    throw new Error("Lazybird can't read this page. Reload it and try again.");
+  const doc = DOC_URL.exec(tab.url || '');
+  if (doc) {
+    // Docs draws its text on a canvas and keeps the selection out of the page, so a selection can't be read.
+    if (scope === 'selection') {
+      throw new Error("Google Docs doesn't share the selected text with extensions. Use Read page to listen to the whole document.");
+    }
+    extracted = await readGoogleDoc(tab, doc[1]);
+  } else {
+    try {
+      const [injection] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: extractText,
+        args: [scope],
+      });
+      extracted = injection && injection.result;
+    } catch (err) {
+      throw new Error("Lazybird can't read this page. Reload it and try again.");
+    }
   }
   if (!extracted || !extracted.text) {
     throw new Error(scope === 'selection' ? 'Select some text on the page first.' : 'No readable text found on this page.');
@@ -257,7 +312,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const respond = (promise) => {
     promise.then(
       (data) => sendResponse({ ok: true, data }),
-      (err) => sendResponse({ ok: false, error: err.message || String(err) })
+      (err) => sendResponse({ ok: false, error: err.message || String(err), code: err.code || '' })
     );
     return true; // keep the channel open for the async answer
   };

@@ -3,6 +3,7 @@
 
 import { getSettings, setSettings } from '../lib/storage.js';
 import { getMe, listVoices, findVoiceAvatar, generateSpeech, DEFAULT_VOICE, READER_CHECKOUT_URL } from '../lib/api.js';
+import { DOC_ORIGINS } from '../lib/docs.js';
 import { splitIntoChunks } from '../lib/chunks.js';
 import { mountConnect } from '../lib/connect.js';
 
@@ -36,8 +37,13 @@ function sendToBackground(message) {
         reject(new Error('Lazybird did not answer. Reload the extension and try again.'));
         return;
       }
-      if (response.ok) resolve(response.data);
-      else reject(new Error(response.error || 'Something went wrong.'));
+      if (response.ok) {
+        resolve(response.data);
+      } else {
+        const err = new Error(response.error || 'Something went wrong.');
+        err.code = response.code || '';
+        reject(err);
+      }
     });
   });
 }
@@ -215,14 +221,30 @@ async function signOut(message = '') {
 
 async function read(scope) {
   setError('error', null);
+  $('docs-allow').hidden = true;
   const tab = await activeTab();
   try {
     await sendToBackground({ type: 'lb-read', tabId: tab.id, scope });
     window.close(); // the page player takes over from here
   } catch (err) {
     setError('error', err);
+    $('docs-allow').hidden = err.code !== 'docs-permission';
   }
 }
+
+/**
+ * Asks for Google Docs access. Called straight from the click, as Chrome requires for the prompt,
+ * then reads the open document.
+ */
+$('docs-allow').addEventListener('click', () => {
+  chrome.permissions.request({ origins: DOC_ORIGINS }, (granted) => {
+    if (chrome.runtime.lastError || !granted) {
+      setError('error', 'Google Docs access was not allowed. Lazybird needs it to read Google Docs.');
+      return;
+    }
+    read('page');
+  });
+});
 
 const STATUS_TEXT = {
   preparing: () => 'Preparing your audio…',
