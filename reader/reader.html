@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lazybird PDF reader</title>
+    <link rel="stylesheet" href="../brand/brand.css" />
+    <link rel="stylesheet" href="reader.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <img src="../icons/logo.svg" width="26" height="26" alt="" />
+      <h1 id="title" class="doc-title">Lazybird reader</h1>
+      <button id="speed" class="chip" type="button" aria-label="Playback speed">1×</button>
+    </header>
+    <main>
+      <div class="controls">
+        <button id="read" class="btn primary" type="button" disabled>Read aloud</button>
+        <span id="status" class="status" aria-live="polite">Loading the PDF…</span>
+      </div>
+      <p id="error" class="error" role="alert" hidden></p>
+      <article id="article" class="text"></article>
+    </main>
+    <script src="../content/highlight.js"></script>
+    <script type="module" src="reader.js"></script>
+  </body>
+</html>

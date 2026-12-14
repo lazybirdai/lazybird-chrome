@@ -1,0 +1,13 @@
+/* Lazybird PDF reader: the extracted text on a calm page, with the word and sentence highlight. */
+html, body { margin: 0; background: #FCF5EE; color: #414141; font-family: "Lazybird DM Sans", "DM Sans", "Noto Sans", system-ui, sans-serif; }
+.bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 14px 28px; background: #fff; border-bottom: 1px solid #eee; }
+.doc-title { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 700; color: #0B122C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid #F6DFC9; background: #FBF3EA; color: #97390B; font: inherit; font-weight: 700; cursor: pointer; }
+main { max-width: 760px; margin: 0 auto; padding: 28px 24px 80px; }
+.controls { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+.btn.primary { min-height: 40px; padding: 0 22px; border: 0; border-radius: 999px; background: #B44A12; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.btn.primary:hover { background: #97390B; }
+.btn.primary:disabled { opacity: 0.5; cursor: default; }
+.status { font-size: 14px; color: #6b6b6b; }
+.error { color: #B44A12; font-weight: 600; }
+.text p { font-size: 17px; line-height: 1.7; margin: 0 0 18px; }

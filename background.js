@@ -258,6 +258,27 @@ async function readTab(tab, scope) {
   return { title: extracted.title, source: extracted.source };
 }
 
+/** Reads text the extension page already holds (the PDF reader). The state goes to the extension pages. */
+async function readText(text, title) {
+  const apiKey = await getApiKey();
+  if (!apiKey) throw new Error(SIGN_IN_MESSAGE);
+  const settings = await getSettings();
+  const deviceId = await getDeviceId();
+  await chrome.storage.session.remove('readTabId');
+  await ensureOffscreen();
+  await chrome.runtime.sendMessage({
+    target: 'offscreen',
+    type: 'start',
+    text,
+    title: title || 'PDF',
+    voiceId: (settings.voice || DEFAULT_VOICE).id,
+    rate: settings.speed || 1,
+    apiKey,
+    deviceId,
+  });
+  return { title };
+}
+
 /** Shows an error in the page player (used when the read came from a menu or shortcut). */
 async function reportToTab(tab, message) {
   if (!tab || tab.id === undefined || !isReadable(tab.url)) return;
@@ -302,6 +323,8 @@ async function handleOffscreenState(state) {
   if (readTabId !== undefined) {
     chrome.tabs.sendMessage(readTabId, { type: 'lb-state', state }).catch(() => {});
   }
+  // Extension pages (the PDF reader) listen for the same state.
+  chrome.runtime.sendMessage({ type: 'lb-state', state }).catch(() => {});
   if (state.status === 'idle' || state.status === 'done' || state.status === 'error') {
     if (await chrome.offscreen.hasDocument()) await chrome.offscreen.closeDocument().catch(() => {});
   }
@@ -331,6 +354,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       );
     case 'lb-control':
       return respond(control(msg.action, msg.value));
+    case 'lb-read-text':
+      // The PDF reader page: its text, read in the page's own player (no web tab).
+      return respond(readText(msg.text, msg.title));
     case 'lb-get-state':
       return respond(chrome.storage.session.get('lbState').then((s) => s.lbState || { status: 'idle' }));
     case 'lb-sign-out':

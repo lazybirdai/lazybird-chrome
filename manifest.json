@@ -60,6 +60,8 @@
   "minimum_chrome_version": "116",
   "optional_host_permissions": [
     "https://docs.google.com/*",
-    "https://*.googleusercontent.com/*"
+    "https://*.googleusercontent.com/*",
+    "https://*/*",
+    "http://*/*"
   ]
 }

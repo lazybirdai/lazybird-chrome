@@ -461,6 +461,28 @@ $('voices-back').addEventListener('click', () => showView('home'));
 // Buttons
 
 $('read-selection').addEventListener('click', () => read('selection'));
+
+// PDF tabs: the reader page fetches the file, so the PDF's site is asked for once, from this click.
+let pdfUrl = '';
+async function setupPdf() {
+  const tab = await activeTab();
+  if (!tab || !/\.pdf([?#]|$)/i.test(tab.url || '') || !/^https?:/.test(tab.url)) return;
+  pdfUrl = tab.url;
+  $('read-pdf').hidden = false;
+  $('pdf-hint').hidden = false;
+}
+$('read-pdf').addEventListener('click', () => {
+  const origin = new URL(pdfUrl).origin + '/*';
+  chrome.permissions.request({ origins: [origin] }, (granted) => {
+    if (chrome.runtime.lastError || !granted) {
+      setError('error', 'Lazybird needs access to this site to read its PDF.');
+      return;
+    }
+    chrome.tabs.create({ url: chrome.runtime.getURL('reader/reader.html?url=' + encodeURIComponent(pdfUrl)) });
+    window.close();
+  });
+});
+setupPdf().catch(() => {});
 $('read-page').addEventListener('click', () => read('page'));
 
 $('now-toggle').addEventListener('click', () => sendToBackground({ type: 'lb-control', action: 'toggle' }).catch(() => {}));
