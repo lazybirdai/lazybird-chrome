@@ -8,83 +8,179 @@
     <link rel="stylesheet" href="welcome.css" />
   </head>
   <body>
-    <div class="page">
-      <header class="hero">
-        <img class="logo" src="../icons/logo.svg" width="64" height="64" alt="" />
-        <h1>Hear any page in a natural voice</h1>
-        <p class="lead">Select text or open an article, press a key, and listen while you work.</p>
-      </header>
+    <header class="top">
+      <div class="brand"><img src="../icons/logo.svg" width="28" height="28" alt="" /><span>Lazybird</span></div>
+      <button id="skip" class="link-btn skip" type="button">Skip</button>
+    </header>
 
-      <section class="card signin" id="step-sign-in">
-        <div class="card-head">
-          <span class="num">1</span>
-          <h2 id="sign-title">Sign in</h2>
-        </div>
-        <div id="connect" class="stack">
-          <form id="email-form" class="form-row">
-            <label class="field grow">Email
-              <input id="email" type="email" autocomplete="email" required placeholder="you@example.com" />
-            </label>
-            <button id="email-button" class="btn primary" type="submit">Send sign-in code</button>
-          </form>
-          <form id="code-form" class="stack" hidden>
-            <p id="code-sent" class="muted small"></p>
-            <div class="form-row">
-              <label class="field grow">6-digit code
-                <input id="code" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="123456" />
+    <main class="stage-wrap">
+      <!-- 1. Sign in -->
+      <section class="screen" data-screen="signin">
+        <h1 class="title">Get started</h1>
+        <p class="sub">Sign in or create your account.</p>
+        <div class="panel narrow">
+          <div id="connect" class="stack">
+            <form id="email-form" class="form-row">
+              <label class="field grow">Email
+                <input id="email" type="email" autocomplete="email" required placeholder="you@example.com" />
               </label>
-              <button id="code-button" class="btn primary" type="submit">Sign in</button>
+              <button id="email-button" class="btn primary" type="submit">Send sign-in code</button>
+            </form>
+            <form id="code-form" class="stack" hidden>
+              <p id="code-sent" class="muted small"></p>
+              <div class="form-row">
+                <label class="field grow">6-digit code
+                  <input id="code" inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="123456" />
+                </label>
+                <button id="code-button" class="btn primary" type="submit">Sign in</button>
+              </div>
+              <button id="code-back" class="link-btn" type="button">Use a different email</button>
+            </form>
+            <form id="key-form" class="stack" hidden>
+              <div class="form-row">
+                <label class="field grow">API key
+                  <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" />
+                </label>
+                <button id="key-button" class="btn primary" type="submit">Use this key</button>
+              </div>
+              <button id="key-back" class="link-btn" type="button">Back to email sign-in</button>
+            </form>
+            <div class="row between">
+              <button id="use-key" class="link-btn" type="button">Paste an API key instead</button>
+              <span class="small muted">No key? <a id="platform-link" href="https://www.lazybird.app/platform" target="_blank" rel="noopener">Get one here</a></span>
             </div>
-            <button id="code-back" class="link-btn" type="button">Use a different email</button>
-          </form>
-          <form id="key-form" class="stack" hidden>
-            <div class="form-row">
-              <label class="field grow">API key
-                <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" />
-              </label>
-              <button id="key-button" class="btn primary" type="submit">Use this key</button>
-            </div>
-            <button id="key-back" class="link-btn" type="button">Back to email sign-in</button>
-          </form>
-          <div class="row between">
-            <button id="use-key" class="link-btn" type="button">Paste an API key instead</button>
-            <span class="small muted">No key? <a id="platform-link" href="https://www.lazybird.app/platform" target="_blank" rel="noopener">Get one here</a></span>
+            <p id="connect-error" class="error" role="alert" hidden></p>
           </div>
-          <p id="connect-error" class="error" role="alert" hidden></p>
+          <p id="signed-in" class="success" hidden>You're signed in.</p>
         </div>
-        <p id="signed-in" class="success" hidden>
-          You're signed in. Next, open any article, select a paragraph, and press the shortcut below.
-        </p>
+        <button id="signin-next" class="btn primary lg" type="button" disabled>Continue</button>
       </section>
 
-      <section class="steps" aria-label="How it works">
-        <article class="step">
-          <span class="num">2</span>
-          <h3>Select or open</h3>
-          <p>Highlight a paragraph, or open any article to read the whole page.</p>
-        </article>
-        <article class="step">
-          <span class="num">3</span>
-          <h3>Start reading</h3>
-          <p class="keys"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>L</kbd></p>
-          <p>Reads the selection, or the page when nothing is selected.</p>
-        </article>
-        <article class="step">
-          <span class="num">4</span>
-          <h3>Play or pause</h3>
-          <p class="keys"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>Y</kbd></p>
-          <p>Works from any tab. Change shortcuts at chrome://extensions/shortcuts.</p>
-        </article>
+      <!-- 2. Purpose -->
+      <section class="screen" data-screen="purpose" hidden>
+        <h1 class="title">What will you use Lazybird for?</h1>
+        <p class="sub">We'll put it first.</p>
+        <div class="choices" role="radiogroup" aria-label="What you will use Lazybird for">
+          <label class="choice"><input type="radio" name="purpose" value="listening" checked />
+            <span><strong>Listening</strong><small>Articles, PDFs and notes</small></span></label>
+          <label class="choice"><input type="radio" name="purpose" value="voiceovers" />
+            <span><strong>Making voiceovers</strong><small>For videos, courses and podcasts</small></span></label>
+          <label class="choice"><input type="radio" name="purpose" value="both" />
+            <span><strong>Both</strong><small>A bit of each</small></span></label>
+        </div>
+        <button id="purpose-next" class="btn primary lg" type="button">Continue</button>
       </section>
 
-      <footer class="links">
-        <a href="https://www.lazybird.app/?utm_source=chrome-extension" target="_blank" rel="noopener">lazybird.app</a>
-        <a href="https://www.lazybird.app/voices?utm_source=chrome-extension" target="_blank" rel="noopener">Voice library</a>
-        <a href="https://www.lazybird.app/pricing?utm_source=chrome-extension" target="_blank" rel="noopener">Pricing</a>
-        <a href="https://www.lazybird.app/privacy" target="_blank" rel="noopener">Privacy</a>
-        <a href="https://www.lazybird.app/contact-us" target="_blank" rel="noopener">Support</a>
-      </footer>
+      <!-- 3a. Voiceovers: pick a voice, then finish -->
+      <section class="screen" data-screen="voice-pick" hidden>
+        <h1 class="title">Pick a voice</h1>
+        <p class="sub">Tap one to hear it. It reads everything you add.</p>
+        <div id="voice-grid" class="voice-grid"></div>
+        <button id="voice-pick-next" class="btn primary lg" type="button">Continue</button>
+      </section>
+
+      <!-- 3b. Listeners: the spoken welcome, coachmarks, voice sheet -->
+      <section class="screen welcome" data-screen="welcome" hidden>
+        <div class="voice-stage">
+          <button id="stage-avatar" class="voice-art" type="button" aria-label="Choose a voice">
+            <span class="avatar-fallback" id="stage-initial">E</span>
+          </button>
+          <p id="stage-name" class="voice-name">Elyssia</p>
+        </div>
+        <div class="speech">
+          <p id="stage-text" class="stage-text" aria-live="polite"></p>
+          <div class="speech-controls">
+            <button id="speed-chip" class="chip" type="button" aria-label="Playback speed">1×</button>
+            <button id="stage-next" class="btn primary" type="button" hidden>Next</button>
+          </div>
+        </div>
+        <div id="coach" class="coach" role="dialog" hidden>
+          <strong id="coach-title"></strong>
+          <span id="coach-body"></span>
+        </div>
+        <div id="voice-sheet" class="sheet" hidden>
+          <div class="sheet-card" role="dialog" aria-label="Pick a voice">
+            <div class="sheet-head">
+              <div>
+                <h2>Pick a voice</h2>
+                <p class="muted small">Tap one to hear it read on.</p>
+              </div>
+              <button id="sheet-close" class="icon-btn" type="button" aria-label="Close">×</button>
+            </div>
+            <div id="sheet-list" class="voice-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Pin the extension -->
+      <section class="screen" data-screen="pin" hidden>
+        <h1 class="title">Pin Lazybird to your toolbar</h1>
+        <p class="sub">Then one click opens the player and settings.</p>
+        <div class="pin-hint" aria-hidden="true"><span class="pin-arrow">↗</span></div>
+        <ol class="steps-list">
+          <li>Click the puzzle-piece icon at the top right.</li>
+          <li>Find Lazybird in the list and click its pin.</li>
+        </ol>
+        <button id="pin-next" class="btn primary lg" type="button">Continue</button>
+      </section>
+
+      <!-- 5. First thing to read -->
+      <section class="screen" data-screen="first" hidden>
+        <h1 class="title" id="first-title">What should we read first?</h1>
+        <p class="sub">Try the sample below, or select text on any page and press the shortcut.</p>
+        <article class="sample" id="sample">
+          <p class="sample-kicker">Sample article</p>
+          <h2 class="sample-title">Why listening helps</h2>
+          <div id="sample-text" class="sample-text">
+            <p>Reading and listening use different parts of the mind. When you hear a sentence, your attention follows the speaker's rhythm, which can make it easier to keep track of an argument.</p>
+            <p>Many people listen while they walk, cook or commute. A few minutes a day adds up: a long article, a chapter of a book or the notes from a meeting can be heard in the time it takes to make coffee.</p>
+            <p>Pause when you want to think, speed up when you know the material, and slow down for the hard parts. Every word is highlighted as it is read, so you can always find your place.</p>
+          </div>
+          <div class="sample-actions">
+            <button id="sample-listen" class="btn primary" type="button">Listen</button>
+            <span id="sample-status" class="small muted" aria-live="polite"></span>
+          </div>
+        </article>
+        <div class="keys-row">
+          <div class="key-item"><span class="keys"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>L</kbd></span><span>Read the selection, or the page</span></div>
+          <div class="key-item"><span class="keys"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>Y</kbd></span><span>Play or pause from any tab</span></div>
+        </div>
+        <button id="first-next" class="btn secondary lg" type="button">Not now</button>
+      </section>
+
+      <!-- 6. Done -->
+      <section class="screen" data-screen="done" hidden>
+        <h1 class="title">You're all set</h1>
+        <p class="sub">Select text on any page and press <kbd>Alt</kbd><kbd>Shift</kbd><kbd>L</kbd>, or open an article.</p>
+        <button id="done-close" class="btn primary lg" type="button">Close</button>
+      </section>
+    </main>
+
+    <!-- Reader upsell for Free accounts, after the first step appears. Closable with X. -->
+    <div id="paywall" class="paywall" role="dialog" aria-modal="true" aria-label="Reader plan" hidden>
+      <div class="paywall-card">
+        <button id="paywall-close" class="icon-btn paywall-x" type="button" aria-label="Close">×</button>
+        <p class="eyebrow">Lazybird Reader</p>
+        <h2 class="paywall-title">Listen to everything you read.</h2>
+        <p class="sub">Books, PDFs, articles and notes, in voices that sound human.</p>
+        <ul class="perks">
+          <li>Unlimited listening</li>
+          <li>500+ natural voices</li>
+          <li>PDFs, ebooks, links and scans</li>
+          <li>Your library on phone and web</li>
+        </ul>
+        <div class="period" role="radiogroup" aria-label="Billing period">
+          <label class="period-opt on" data-period="yearly"><input type="radio" name="period" value="yearly" checked />
+            <span class="period-name">Yearly</span><span class="period-price">$6.00 /mo</span><small>$72.00 a year</small></label>
+          <label class="period-opt" data-period="monthly"><input type="radio" name="period" value="monthly" />
+            <span class="period-name">Monthly</span><span class="period-price">$9.00 /mo</span><small>billed monthly</small></label>
+        </div>
+        <a id="paywall-cta" class="btn primary lg block" href="#" target="_blank" rel="noopener">Get Reader</a>
+        <p class="fine" id="paywall-fine">$72.00 a year, renews until you cancel.</p>
+      </div>
     </div>
+
+    <script src="../content/highlight.js"></script>
     <script type="module" src="welcome.js"></script>
   </body>
 </html>
