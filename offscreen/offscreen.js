@@ -99,6 +99,9 @@ function ensure(s, i) {
   }
 }
 
+// True while the user has paused. The ended handler moves on to the next part by itself; that must not start playback.
+let userPaused = false;
+
 async function playChunk(i) {
   const s = session;
   if (!s) return;
@@ -121,11 +124,15 @@ async function playChunk(i) {
   s.current = result;
   audio.src = result.url;
   audio.playbackRate = s.rate;
-  try {
-    await audio.play();
-  } catch (err) {
-    // Autoplay can be refused; the user can press play in the player.
-    report('paused');
+  if (userPaused) {
+    report('paused'); // the part is ready; it plays when the user presses play
+  } else {
+    try {
+      await audio.play();
+    } catch (err) {
+      // Autoplay can be refused; the user can press play in the player.
+      report('paused');
+    }
   }
   ensure(s, s.index + 1);
 }
@@ -170,6 +177,7 @@ setInterval(() => {
 }, TICK_MS);
 
 function start(msg) {
+  userPaused = false; // a new read plays
   endSession();
   const s = {
     apiKey: msg.apiKey,
@@ -205,9 +213,11 @@ async function handle(msg) {
     case 'toggle':
       if (!session) break;
       if (audio.paused) {
+        userPaused = false;
         if (audio.getAttribute('src') && !audio.ended) await audio.play().catch(() => {});
         else playChunk(session.index);
       } else {
+        userPaused = true;
         audio.pause();
       }
       break;
