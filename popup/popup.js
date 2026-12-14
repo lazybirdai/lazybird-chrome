@@ -212,6 +212,7 @@ async function read(scope) {
 }
 
 const STATUS_TEXT = {
+  preparing: () => 'Preparing your audio…',
   loading: (s) => `Making audio, part ${s.index + 1} of ${s.total}…`,
   playing: (s) => `Reading, part ${s.index + 1} of ${s.total}`,
   paused: (s) => `Paused, part ${s.index + 1} of ${s.total}`,
@@ -232,7 +233,7 @@ async function refreshNow() {
     return;
   }
   now.hidden = false;
-  const playing = state.status === 'playing' || state.status === 'loading';
+  const playing = ['playing', 'loading', 'preparing'].includes(state.status);
   now.classList.toggle('playing', playing);
   $('now-toggle').setAttribute('aria-label', playing ? 'Pause' : 'Play');
   $('now-title').textContent = state.title || 'Lazybird';

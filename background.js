@@ -1,8 +1,7 @@
 // Background service worker: context menu, keyboard shortcuts and the message
 // hub between the popup, the page player and the offscreen audio document.
 
-import { splitIntoChunks } from './lib/chunks.js';
-import { getSettings, setSettings, getApiKey, setApiKey } from './lib/storage.js';
+import { getSettings, setSettings, getApiKey, setApiKey, getDeviceId } from './lib/storage.js';
 import { DEFAULT_VOICE } from './lib/api.js';
 
 const OFFSCREEN_PATH = 'offscreen/offscreen.html';
@@ -140,7 +139,7 @@ function isReadable(url = '') {
 }
 
 async function showPlayer(tabId) {
-  await chrome.scripting.executeScript({ target: { tabId }, files: ['content/player.js'] });
+  await chrome.scripting.executeScript({ target: { tabId }, files: ['content/highlight.js', 'content/player.js'] });
   await chrome.tabs.sendMessage(tabId, { type: 'lb-show' }).catch(() => {});
 }
 
@@ -178,20 +177,21 @@ async function readTab(tab, scope) {
   }
 
   const settings = await getSettings();
-  const chunks = splitIntoChunks(extracted.text);
+  const deviceId = await getDeviceId();
   await showPlayer(tab.id);
   await chrome.storage.session.set({ readTabId: tab.id });
   await ensureOffscreen();
   await chrome.runtime.sendMessage({
     target: 'offscreen',
     type: 'start',
-    chunks,
+    text: extracted.text,
     title: extracted.title,
     voiceId: (settings.voice || DEFAULT_VOICE).id,
     rate: settings.speed || 1,
     apiKey,
+    deviceId,
   });
-  return { title: extracted.title, chunks: chunks.length, source: extracted.source };
+  return { title: extracted.title, source: extracted.source };
 }
 
 /** Shows an error in the page player (used when the read came from a menu or shortcut). */

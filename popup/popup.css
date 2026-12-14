@@ -68,12 +68,12 @@ form.stack { gap: 10px; }
 /* Speed segmented control */
 .speed { display: flex; flex-direction: column; gap: 8px; }
 .seg {
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 3px;
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 3px;
   border-radius: 999px; background: var(--track);
 }
 .seg button {
   min-height: 32px; padding: 0; border: 0; border-radius: 999px; cursor: pointer;
-  background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700;
+  background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700;
 }
 .seg button:hover { color: var(--ink-strong); }
 .seg button[aria-pressed="true"] {
