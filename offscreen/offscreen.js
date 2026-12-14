@@ -1,13 +1,14 @@
 // Offscreen document: owns the audio element and the read-aloud queue.
 // A read becomes a listen document on Lazybird's listening path (lib/listen.js). Its blocks are the
-// parts; the next parts are made while the current one plays (LOOKAHEAD). The word being said is
-// worked out from the audio clock and the server's word timings, and sent with the state so the
-// page can highlight it. The background worker relays the state to the page and the popup.
+// parts. Playback starts as soon as the first part exists; the server's import keeps making the rest,
+// and the next parts are made while the current one plays (LOOKAHEAD). The word being said is worked
+// out from the audio clock and the server's word timings, and sent with the state so the page can
+// highlight it. The background worker relays the state to the page and the popup.
 // Chrome offscreen documents can't use chrome.storage, so the API key arrives in the start message
 // and is kept only in memory for this session.
 
 import { LazybirdError, PLATFORM_URL, READER_CHECKOUT_URL } from '../lib/api.js';
-import { claimListening, createDocument, waitForImport, scriptBlocks, blockText, takeOf } from '../lib/listen.js';
+import { claimListening, createDocument, waitForBlock, blockText, takeOf } from '../lib/listen.js';
 
 const LOOKAHEAD = 2;
 const TICK_MS = 120;
@@ -33,6 +34,7 @@ function report(status) {
       status: status || (audio.paused ? 'paused' : 'playing'),
       index: session.index,
       total: session.blocks.length,
+      complete: session.complete,
       rate: session.rate,
       title: session.title,
       // The part on screen and the word being said, for the page highlight.
@@ -65,16 +67,32 @@ function endSession() {
   audio.load();
 }
 
+/** The block at position k, waiting for the import to make it. Null when the document has no such part. */
+async function blockAt(s, k) {
+  if (k < s.blocks.length) return s.blocks[k];
+  if (s.complete) return null;
+  const found = await waitForBlock(s.apiKey, s.projectId, k, { signal: s.controller.signal });
+  s.blocks = found.blocks;
+  s.complete = found.complete;
+  return found.block;
+}
+
 /** Starts making part k (if not started): its audio and word timings. */
 function ensure(s, i) {
-  for (let k = i; k <= Math.min(i + LOOKAHEAD, s.blocks.length - 1); k++) {
+  for (let k = i; k <= i + LOOKAHEAD; k++) {
     if (s.clips.has(k)) continue;
-    const text = s.texts[k];
-    const promise = takeOf(s.apiKey, { deviceId: s.deviceId, projectId: s.projectId, block: s.blocks[k] }, s.controller.signal)
-      .then((take) => {
-        const url = URL.createObjectURL(take.blob);
-        s.urls.push(url);
-        return { url, text, words: take.words.map((w) => ({ text: w.text, start: w.start, end: w.end })) };
+    const promise = blockAt(s, k)
+      .then((block) => {
+        if (!block) return { end: true };
+        return takeOf(s.apiKey, { deviceId: s.deviceId, projectId: s.projectId, block }, s.controller.signal).then((take) => {
+          const url = URL.createObjectURL(take.blob);
+          s.urls.push(url);
+          return {
+            url,
+            text: blockText(block),
+            words: take.words.map((w) => ({ text: w.text, start: w.start, end: w.end })),
+          };
+        });
       })
       .catch((error) => ({ error }));
     s.clips.set(k, { promise });
@@ -84,11 +102,6 @@ function ensure(s, i) {
 async function playChunk(i) {
   const s = session;
   if (!s) return;
-  if (i >= s.blocks.length) {
-    endSession();
-    report('done');
-    return;
-  }
   s.index = Math.max(0, i);
   s.current = null;
   s.lastWord = -2;
@@ -98,6 +111,11 @@ async function playChunk(i) {
   if (s !== session) return; // stopped or replaced while waiting
   if (result.error) {
     reportError(result.error);
+    return;
+  }
+  if (result.end) {
+    endSession();
+    report('done');
     return;
   }
   s.current = result;
@@ -112,15 +130,18 @@ async function playChunk(i) {
   ensure(s, s.index + 1);
 }
 
-/** Lists the parts and starts the first one. The import runs on the server while the state says "preparing". */
+/**
+ * Creates the listen document and waits only for its first part. The rest of the import is not waited
+ * for: blockAt() picks up each later part when playback reaches it.
+ */
 async function prepare(s, text, voiceId) {
   const signal = s.controller.signal;
   await claimListening(s.apiKey, s.deviceId, signal);
   s.projectId = await createDocument(s.apiKey, { title: s.title, text, voiceId }, signal);
-  const project = await waitForImport(s.apiKey, s.projectId, { signal, onTick: () => s === session && report('preparing') });
-  s.blocks = scriptBlocks(project);
-  s.texts = s.blocks.map(blockText);
-  if (!s.blocks.length) throw new LazybirdError(0, 'No readable text found on this page.', '');
+  const first = await waitForBlock(s.apiKey, s.projectId, 0, { signal, onTick: () => s === session && report('preparing') });
+  s.blocks = first.blocks;
+  s.complete = first.complete;
+  if (!first.block) throw new LazybirdError(0, 'No readable text found on this page.', '');
   return s === session;
 }
 
@@ -153,12 +174,11 @@ function start(msg) {
   const s = {
     apiKey: msg.apiKey,
     deviceId: msg.deviceId,
-    voiceId: msg.voiceId,
     title: msg.title || '',
     rate: msg.rate || 1,
     index: 0,
     blocks: [],
-    texts: [],
+    complete: false,
     projectId: '',
     current: null,
     lastWord: -2,

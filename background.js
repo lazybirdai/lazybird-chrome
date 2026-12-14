@@ -138,6 +138,14 @@ function isReadable(url = '') {
   return /^https?:\/\//.test(url) && !/^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore)/.test(url);
 }
 
+/** The name of the listen document in the library: the page title, or the first words of a selection. */
+function libraryTitle(extracted) {
+  if (extracted.source !== 'selection') return extracted.title;
+  const words = extracted.text.split(/\s+/).filter(Boolean);
+  const head = words.slice(0, 10).join(' ');
+  return (words.length > 10 ? head + '…' : head).slice(0, 120);
+}
+
 async function showPlayer(tabId) {
   await chrome.scripting.executeScript({ target: { tabId }, files: ['content/highlight.js', 'content/player.js'] });
   await chrome.tabs.sendMessage(tabId, { type: 'lb-show' }).catch(() => {});
@@ -185,7 +193,8 @@ async function readTab(tab, scope) {
     target: 'offscreen',
     type: 'start',
     text: extracted.text,
-    title: extracted.title,
+    // The library shows this name: the page title, or the first words of a selection.
+    title: libraryTitle(extracted),
     voiceId: (settings.voice || DEFAULT_VOICE).id,
     rate: settings.speed || 1,
     apiKey,
