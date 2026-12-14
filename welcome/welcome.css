@@ -1,0 +1,84 @@
+:root {
+  --ink: #000000;
+  --cream: #FCF5EE;
+  --red: #F63912;
+  --red-dark: #B3260B;
+  --orange: #F98003;
+  --eye: #3F3F45;
+  --line: #e2dbd2;
+  --muted: #4d4d55;
+  --green: #1f6b3a;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.wrap { max-width: 640px; margin: 0 auto; padding: 48px 20px 64px; }
+
+header { text-align: center; margin-bottom: 28px; }
+header img { border-radius: 12px; }
+h1 { font-size: 30px; margin: 12px 0 6px; letter-spacing: -0.01em; }
+h2 { font-size: 18px; margin: 0 0 10px; }
+.lead { color: var(--muted); margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.error { color: var(--red-dark); }
+.success { color: var(--green); font-weight: 600; margin: 12px 0 0; }
+
+.card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px 22px;
+  margin-bottom: 18px;
+}
+
+ul { margin: 0 0 8px; padding-left: 20px; }
+li { margin: 6px 0; }
+
+.stack { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px; }
+
+input, button {
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid var(--eye);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fff;
+}
+input:focus-visible, button:focus-visible, a:focus-visible, kbd:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+button { cursor: pointer; align-self: flex-start; }
+button:disabled { opacity: .6; cursor: default; }
+button.primary { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
+button.link { border: none; background: none; color: var(--red-dark); padding: 4px 0; text-decoration: underline; }
+
+a { color: var(--red-dark); }
+
+kbd {
+  font: 13px ui-monospace, Menlo, Consolas, monospace;
+  background: #fff;
+  border: 1px solid var(--eye);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+
+[hidden] { display: none !important; }
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  justify-content: center;
+  font-size: 14px;
+}
