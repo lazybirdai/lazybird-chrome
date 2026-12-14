@@ -193,7 +193,10 @@ function libraryTitle(extracted) {
 }
 
 async function showPlayer(tabId) {
-  await chrome.scripting.executeScript({ target: { tabId }, files: ['content/highlight.js', 'content/player.js'] });
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    files: ['content/highlight.js', 'content/selection-play.js', 'content/player.js'],
+  });
   await chrome.tabs.sendMessage(tabId, { type: 'lb-show' }).catch(() => {});
 }
 
@@ -259,12 +262,19 @@ async function readTab(tab, scope) {
 }
 
 /** Reads text the extension page already holds (the PDF reader). The state goes to the extension pages. */
-async function readText(text, title) {
+async function readText(text, title, tab = null) {
+  if (!text || !text.trim()) throw new Error('Select some text on the page first.');
   const apiKey = await getApiKey();
   if (!apiKey) throw new Error(SIGN_IN_MESSAGE);
   const settings = await getSettings();
   const deviceId = await getDeviceId();
-  await chrome.storage.session.remove('readTabId');
+  // A web tab (the Listen pill) shows its mini player and highlight; an extension page keeps its own.
+  if (tab && tab.id !== undefined && isReadable(tab.url)) {
+    await showPlayer(tab.id);
+    await chrome.storage.session.set({ readTabId: tab.id });
+  } else {
+    await chrome.storage.session.remove('readTabId');
+  }
   await ensureOffscreen();
   await chrome.runtime.sendMessage({
     target: 'offscreen',
@@ -357,6 +367,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     case 'lb-read-text':
       // The PDF reader page: its text, read in the page's own player (no web tab).
       return respond(readText(msg.text, msg.title));
+    case 'lb-read-selection':
+      // The Listen pill on a web page: the selected text, with that tab's mini player.
+      return respond(readText(msg.text, msg.title, sender.tab));
     case 'lb-get-state':
       return respond(chrome.storage.session.get('lbState').then((s) => s.lbState || { status: 'idle' }));
     case 'lb-sign-out':

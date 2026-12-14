@@ -148,3 +148,8 @@ chrome.runtime.onMessage.addListener((msg) => {
 });
 
 load().catch((err) => fail(err.message || 'Something went wrong while opening the PDF.'));
+
+// The Listen pill next to a selection in the PDF text (the same reading path as Read aloud).
+window.lbSelectionPlay.install((text) => {
+  chrome.runtime.sendMessage({ type: 'lb-read-text', text, title }).catch(() => {});
+});

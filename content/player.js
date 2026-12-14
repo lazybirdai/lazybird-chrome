@@ -270,6 +270,7 @@
 
   function remove() {
     if (window.lbHighlight) window.lbHighlight.clear();
+    if (window.lbSelectionPlay) window.lbSelectionPlay.remove();
     chrome.runtime.onMessage.removeListener(onMessage);
     host.remove();
     delete window.__lazybirdPlayer;
@@ -279,4 +280,11 @@
 
   window.__lazybirdPlayer = { show, remove, state: () => current };
   show();
+
+  // The Listen pill next to a selection, on this tab from now on (the player is injected here).
+  if (window.lbSelectionPlay) {
+    window.lbSelectionPlay.install((text) => {
+      chrome.runtime.sendMessage({ type: 'lb-read-selection', text, title: document.title }).catch(() => {});
+    });
+  }
 })();
