@@ -34,7 +34,7 @@ function extractText(scope) {
     'video', 'audio', 'nav', 'footer', 'aside', 'header', 'form', 'button', 'input', 'select',
     'textarea', 'dialog', '[hidden]', '[aria-hidden="true"]', '[role="navigation"]',
     '[role="banner"]', '[role="contentinfo"]', '[role="complementary"]', '[role="dialog"]',
-    '[role="search"]', '[role="menu"]', 'figure', 'table', 'sup', '.reference', '.navbox',
+    '[role="search"]', '[role="menu"]', 'figure', '.infobox', 'sup', '.reference', '.navbox',
     '.reflist', '.references', '.mw-references-wrap', '.mw-editsection', '.hatnote',
     '.catlinks', '.printfooter', '.toc', '#toc', '.share', '.sharing', '.social', '.comments',
     '#comments', '.advertisement', '.ad', '[class*="cookie"]',
@@ -63,6 +63,17 @@ function extractText(scope) {
   });
 
   // 2. Otherwise score each container by the paragraph text it holds.
+  const descend = (start) => {
+    // Walk down to the deepest element that still holds most of the text
+    // (for pages built from layout tables and <br> lines, with no <p> tags).
+    const total = textLen(start);
+    let cur = start;
+    for (;;) {
+      const next = [...cur.children].find((c) => !c.matches(SKIP) && textLen(c) >= total * 0.6);
+      if (!next) return cur;
+      cur = next;
+    }
+  };
   if (!root || best < 400) {
     const scores = new Map();
     document.querySelectorAll('p').forEach((p) => {
@@ -82,7 +93,7 @@ function extractText(scope) {
         root = el;
       }
     });
-    if (!root) root = document.body;
+    if (!root || root === document.body) root = descend(document.body);
   }
 
   // 3. Copy the region, drop the skipped parts, and keep one line per block.
@@ -94,9 +105,13 @@ function extractText(scope) {
   ]);
   let out = '';
   let lastBlock = null;
-  const walker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(clone, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
   let node;
   while ((node = walker.nextNode())) {
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      if (node.tagName === 'BR') out += '\n';
+      continue;
+    }
     let block = node.parentElement;
     while (block && block !== clone && !BLOCK.has(block.tagName)) block = block.parentElement;
     if (block !== lastBlock) {
@@ -105,11 +120,14 @@ function extractText(scope) {
     }
     out += node.nodeValue;
   }
-  let text = out
+  // Stop at reference-style sections (Wikipedia and similar): they're read as noise.
+  const END_SECTIONS = /^(see also|references|external links|further reading|notes|bibliography|sources)$/i;
+  const lines = out
     .split('\n')
     .map((line) => line.replace(/\s+/g, ' ').trim())
-    .filter((line) => line.length > 1)
-    .join('\n');
+    .filter((line) => line.length > 1);
+  const cutAt = lines.findIndex((line, i) => i > 0 && line.length < 30 && END_SECTIONS.test(line));
+  let text = (cutAt > 0 ? lines.slice(0, cutAt) : lines).join('\n');
   if (text.length > MAX) {
     const cut = text.lastIndexOf('\n', MAX);
     text = text.slice(0, cut > 0 ? cut : MAX);

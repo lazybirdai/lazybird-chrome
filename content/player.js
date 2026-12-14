@@ -13,32 +13,35 @@
   host.setAttribute('data-lazybird-player', '');
   host.style.cssText = 'all: initial; position: fixed; z-index: 2147483647; right: 16px; bottom: 16px;';
   const root = host.attachShadow({ mode: 'closed' });
+  // Styles go in as a constructable stylesheet: a <style> element would be blocked
+  // on pages whose Content-Security-Policy forbids inline styles.
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(`  :host { all: initial; }
+  .card {
+    font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #000; background: #FCF5EE; border: 1px solid #3F3F45; border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.18); width: 280px; box-sizing: border-box; padding: 10px 12px;
+  }
+  .head { display: flex; align-items: center; gap: 8px; cursor: move; user-select: none; }
+  .title { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  button, select {
+    font: inherit; color: #000; background: #fff; border: 1px solid #3F3F45; border-radius: 8px;
+    height: 30px; min-width: 30px; padding: 0 6px; cursor: pointer; box-sizing: border-box;
+  }
+  button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid #F98003; outline-offset: 2px; }
+  button.primary { background: #F63912; color: #fff; border-color: #F63912; font-weight: 600; min-width: 64px; }
+  button.close { border: none; background: transparent; font-size: 18px; min-width: 24px; padding: 0; }
+  .row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .status { margin-top: 8px; color: #3F3F45; min-height: 1.4em; }
+  .status.error { color: #B3260B; }
+  .status a { color: #B3260B; }
+  .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; }
+  .brand { color: #000; font-weight: 700; text-decoration: none; }
+  .brand span { color: #F63912; }
+  [hidden] { display: none !important; }`);
+  root.adoptedStyleSheets = [sheet];
   root.innerHTML = `
-    <style>
-      :host { all: initial; }
-      .card {
-        font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-        color: #000; background: #FCF5EE; border: 1px solid #3F3F45; border-radius: 12px;
-        box-shadow: 0 8px 24px rgba(0,0,0,.18); width: 280px; box-sizing: border-box; padding: 10px 12px;
-      }
-      .head { display: flex; align-items: center; gap: 8px; cursor: move; user-select: none; }
-      .title { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      button, select {
-        font: inherit; color: #000; background: #fff; border: 1px solid #3F3F45; border-radius: 8px;
-        height: 30px; min-width: 30px; padding: 0 6px; cursor: pointer; box-sizing: border-box;
-      }
-      button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid #F98003; outline-offset: 2px; }
-      button.primary { background: #F63912; color: #fff; border-color: #F63912; font-weight: 600; min-width: 64px; }
-      button.close { border: none; background: transparent; font-size: 18px; min-width: 24px; padding: 0; }
-      .row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
-      .status { margin-top: 8px; color: #3F3F45; min-height: 1.4em; }
-      .status.error { color: #B3260B; }
-      .status a { color: #B3260B; }
-      .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; }
-      .brand { color: #000; font-weight: 700; text-decoration: none; }
-      .brand span { color: #F63912; }
-      [hidden] { display: none !important; }
-    </style>
+    
     <div class="card" role="region" aria-label="Lazybird reader">
       <div class="head">
         <div class="title">Lazybird</div>

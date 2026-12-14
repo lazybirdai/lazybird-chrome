@@ -42,7 +42,7 @@
     },
     "toggle-playback": {
       "suggested_key": {
-        "default": "Alt+Shift+P"
+        "default": "Alt+Shift+Y"
       },
       "description": "Play or pause reading"
     }
