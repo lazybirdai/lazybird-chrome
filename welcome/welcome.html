@@ -116,9 +116,35 @@
       <section class="screen" data-screen="pin" hidden>
         <h1 class="title">Pin Lazybird to your toolbar</h1>
         <p class="sub">Then one click opens the player and settings.</p>
-        <div class="pin-hint" aria-hidden="true"><span class="pin-arrow">↗</span></div>
+        <figure class="toolbar-mock" aria-hidden="true">
+          <div class="mock-bar">
+            <span class="mock-nav"><i></i><i></i><i></i></span>
+            <span class="mock-address">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+              lazybird.app/listen
+            </span>
+            <span class="mock-icons">
+              <span class="mock-icon"></span>
+              <span class="mock-icon"></span>
+              <span class="mock-badge" data-n="1">
+                <span class="mock-ext-btn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-2 .9-2 2v3.8h1.5c1.5 0 2.7 1.2 2.7 2.7S5 15.2 3.5 15.2H2V19c0 1.1.9 2 2 2h3.8v-1.5c0-1.5 1.2-2.7 2.7-2.7s2.7 1.2 2.7 2.7V21H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg></span>
+              </span>
+              <span class="mock-avatar"></span>
+            </span>
+          </div>
+          <div class="mock-menu">
+            <p class="mock-menu-title">Extensions</p>
+            <div class="mock-row"><span class="mock-row-icon"></span><span class="mock-row-name">Tab manager</span><span class="mock-pin"></span></div>
+            <div class="mock-row mine">
+              <span class="mock-row-icon logo"><img src="../icons/icon-32.png" width="18" height="18" alt="" /></span>
+              <span class="mock-row-name">Lazybird</span>
+              <span class="mock-badge" data-n="2"><span class="mock-pin on"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></svg></span></span>
+            </div>
+            <div class="mock-row"><span class="mock-row-icon"></span><span class="mock-row-name">Dark mode</span><span class="mock-pin"></span></div>
+          </div>
+        </figure>
         <ol class="steps-list">
-          <li>Click the puzzle-piece icon at the top right.</li>
+          <li>Click the puzzle-piece icon in the toolbar.</li>
           <li>Find Lazybird in the list and click its pin.</li>
         </ol>
         <button id="pin-next" class="btn primary lg" type="button">Continue</button>

@@ -226,19 +226,29 @@ function setPhase(next) {
   clearCoach();
   $('stage-avatar').classList.toggle('clickable', next === 'voice-coach');
   $('stage-next').hidden = next !== 'speed-done';
-  if (next === 'voice-coach') coachOn($('stage-avatar'), 'Pick a voice', 'Tap to choose who reads to you.');
-  if (next === 'speed-coach') coachOn($('speed-chip'), 'Pick a speed', 'Tap to read faster or slower.');
+  if (next === 'voice-coach') coachOn($('stage-avatar'), 'Pick a voice', 'Tap to choose who reads to you.', 'right');
+  if (next === 'speed-coach') coachOn($('speed-chip'), 'Pick a speed', 'Tap to read faster or slower.', 'below');
 }
 
-function coachOn(target, title, body) {
+/**
+ * A bubble beside the target (side 'right': to its right, centred on it) or below it. Never over the text:
+ * the avatar's bubble sits in the empty space beside the picture, the chip's below the controls.
+ */
+function coachOn(target, title, body, side) {
   clearCoach();
   target.classList.add('spot', 'spot-dim');
   const r = target.getBoundingClientRect();
   const c = $('coach');
   $('coach-title').textContent = title;
   $('coach-body').textContent = body;
-  c.style.left = `${r.left + r.width / 2}px`;
-  c.style.top = `${r.bottom + 18}px`;
+  c.dataset.side = side;
+  if (side === 'right') {
+    c.style.left = `${r.right + 22}px`;
+    c.style.top = `${r.top + r.height / 2}px`;
+  } else {
+    c.style.left = `${r.left + r.width / 2}px`;
+    c.style.top = `${r.bottom + 18}px`;
+  }
   c.hidden = false;
 }
 
