@@ -2,7 +2,7 @@
 // speed, MP3 download of the selection, and sign-out.
 
 import { getSettings, setSettings } from '../lib/storage.js';
-import { getMe, listVoices, generateSpeech, DEFAULT_VOICE, PRICING_URL } from '../lib/api.js';
+import { getMe, listVoices, findVoiceAvatar, generateSpeech, DEFAULT_VOICE, PRICING_URL } from '../lib/api.js';
 import { splitIntoChunks } from '../lib/chunks.js';
 import { mountConnect } from '../lib/connect.js';
 
@@ -18,6 +18,9 @@ let pollTimer = 0;
 let searchTimer = 0;
 let voiceRequest = 0;
 let voices = null; // { q, sections: { myVoices: {items, cursor}, library: {items, cursor} } }
+let avatarCache = {}; // voice id -> photo URL, for voices whose entry has no photo
+
+const MAX_PILLS = 2; // a voice row shows at most two pills, on one line
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -103,7 +106,7 @@ function avatarNode(voice, size = 40) {
 }
 
 /** Small tag pills for a voice: its language, then its style labels. */
-function tagPills(voice, max = 3) {
+function tagPills(voice, max = MAX_PILLS) {
   const tags = [];
   const language = languageOf(voice.language);
   if (language) tags.push(language);
@@ -146,6 +149,7 @@ const connect = mountConnect($('connect'), {
 async function init() {
   settings = await getSettings();
   apiKey = settings.apiKey;
+  avatarCache = settings.avatarCache || {};
   setSpeedUI(settings.speed || 1);
   if (!apiKey) {
     showView('connect');
@@ -157,6 +161,7 @@ async function init() {
 async function start() {
   showView('home');
   renderVoice();
+  fillMissingAvatar().catch(() => {});
   await loadAccount();
   await refreshNow();
   clearInterval(pollTimer);
@@ -167,10 +172,11 @@ async function loadAccount() {
   try {
     const me = await getMe(apiKey);
     const credits = me.credits ? `${me.credits.remaining.toLocaleString('en-US')} credits left` : '';
-    const plan = me.plan && me.plan.name ? `${me.plan.name} plan` : '';
-    $('account').textContent = [me.email, plan, credits].filter(Boolean).join(' · ');
-    $('chip-initial').textContent = (me.email || '?').charAt(0).toUpperCase();
-    $('chip-plan').textContent = me.plan && me.plan.name ? me.plan.name : 'Signed in';
+    const planName = me.plan && me.plan.name ? me.plan.name : '';
+    // Plan and credits only: the footer never shows the account's email.
+    $('account').textContent = [planName ? `${planName} plan` : '', credits].filter(Boolean).join(' · ');
+    $('chip-initial').textContent = (planName || 'L').charAt(0).toUpperCase();
+    $('chip-plan').textContent = planName || 'Signed in';
   } catch (err) {
     if (err.code === 'signin') {
       await signOut('Your sign-in has expired. Sign in again.');
@@ -238,8 +244,31 @@ async function refreshNow() {
   }
 }
 
-function renderVoice() {
+/** The chosen voice, or the default one. Its photo comes from the cache when the entry has none. */
+function currentVoice() {
   const voice = settings.voice || DEFAULT_VOICE;
+  return voice.avatar ? voice : { ...voice, avatar: avatarCache[voice.id] || '' };
+}
+
+/**
+ * The built-in default voice has no photo. Look it up in the voice list once, cache it in
+ * storage, then show it. A failed lookup is not cached, so the next open tries again.
+ */
+async function fillMissingAvatar() {
+  const voice = currentVoice();
+  if (voice.avatar || !apiKey || voice.id in avatarCache) return;
+  try {
+    const url = await findVoiceAvatar(apiKey, voice.id, voice.displayName);
+    avatarCache = { ...avatarCache, [voice.id]: url };
+    await setSettings({ avatarCache });
+  } catch (err) {
+    return;
+  }
+  renderVoice();
+}
+
+function renderVoice() {
+  const voice = currentVoice();
   $('voice-name').textContent = voice.displayName;
   $('voice-art').replaceChildren(avatarNode(voice, 52));
   $('voice-tags').replaceChildren(...tagPills(voice));
@@ -308,7 +337,7 @@ function voiceRow(voice) {
   name.textContent = voice.displayName;
   const pills = document.createElement('div');
   pills.className = 'pills';
-  pills.append(...tagPills(voice, 3));
+  pills.append(...tagPills(voice));
   info.append(name, pills);
 
   const preview = document.createElement('button');

@@ -9,7 +9,7 @@ body {
 }
 
 .page {
-  height: 100vh; min-height: 720px; max-width: 960px; margin: 0 auto; padding: 36px 32px 28px;
+  height: 100vh; min-height: 720px; max-width: 960px; margin: 0 auto; padding: 40px 32px;
   display: flex; flex-direction: column; justify-content: center; gap: 26px;
 }
 

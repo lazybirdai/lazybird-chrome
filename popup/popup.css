@@ -61,7 +61,8 @@ form.stack { gap: 10px; }
 .voice-art .avatar, .voice-art .avatar-fallback { width: 52px; height: 52px; font-size: 20px; }
 .voice-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .voice-name { font-size: 16px; font-weight: 700; color: var(--ink-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.voice-card .pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.pills { display: flex; flex-wrap: nowrap; gap: 4px; min-width: 0; overflow: hidden; }
+.pills .pill { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .voice-card .link-btn { font-size: 13px; }
 
 /* Speed segmented control */
@@ -96,7 +97,7 @@ form.stack { gap: 10px; }
 .voice-row .avatar, .voice-row .avatar-fallback { width: 40px; height: 40px; font-size: 16px; }
 .voice-row .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .voice-row .name { font-weight: 700; color: var(--ink-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.voice-row .pills { display: flex; flex-wrap: wrap; gap: 4px; }
+
 .voice-row .icon-btn { background: #fff; }
 .more { align-self: center; margin-top: 4px; }
 .empty { padding: 12px 2px; }
