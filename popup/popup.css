@@ -84,6 +84,11 @@ form.stack { gap: 10px; }
 
 #progress, #error { margin-top: -4px; }
 
+/* Out of free credits or listening time: a brand card with the Reader plans */
+.upsell { padding: 14px; border-radius: 18px; background: var(--cream); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.upsell-title { margin: 0; font-weight: 700; color: var(--ink-strong); }
+.upsell .btn { text-align: center; text-decoration: none; margin-top: 4px; }
+
 /* Voices */
 #voice-list { display: flex; flex-direction: column; gap: 4px; max-height: 360px; overflow-y: auto; margin: 0 -6px; padding: 0 6px 2px; }
 .group-title { margin: 8px 2px 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }

@@ -82,6 +82,16 @@
     border: 1px solid rgba(255, 255, 255, 0.16); min-width: 58px;
   }
   .rate:hover { background: rgba(255, 255, 255, 0.18); }
+  .upsell {
+    margin-top: 12px; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .upsell h3 { margin: 0; font-size: 14px; font-weight: 700; color: #fff; }
+  .upsell p { margin: 4px 0 10px; font-size: 12px; color: rgba(255, 255, 255, 0.72); }
+  .upsell a {
+    display: inline-block; padding: 7px 14px; border-radius: 999px; text-decoration: none;
+    font-size: 13px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #F63912, #F98003);
+  }
   .foot { margin-top: 10px; font-size: 11px; color: rgba(255, 255, 255, 0.45); }
   .foot a { color: rgba(255, 255, 255, 0.6); text-decoration: none; }
   .foot a:hover { color: #fff; }
@@ -107,6 +117,7 @@
         <button type="button" class="skip" data-act="skip" data-value="1" aria-label="Next part">${ICON.next}</button>
         <button type="button" class="rate" data-act="rate" aria-label="Playback speed">1×</button>
       </div>
+      <div class="upsell" hidden></div>
     </div>`;
   document.documentElement.appendChild(host);
 
@@ -138,6 +149,25 @@
     }
   }
 
+  // Out of free listening time or credits: a friendly card with the Reader plans, in brand style.
+  function showUpsell(state) {
+    const box = $('.upsell');
+    const plans = state.code === 'credits' || state.code === 'listening';
+    box.hidden = !plans;
+    box.textContent = '';
+    if (!plans) return;
+    const title = document.createElement('h3');
+    title.textContent = state.code === 'listening' ? "You've used your free listening time." : "You've used your free credits.";
+    const body = document.createElement('p');
+    body.textContent = 'Keep listening with premium voices.';
+    const link = document.createElement('a');
+    link.href = state.url || '';
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = 'See plans';
+    box.append(title, body, link);
+  }
+
   function render(state) {
     current = state;
     if (state.title) title.textContent = state.title;
@@ -166,6 +196,7 @@
         break;
       case 'error':
         showStatus(state.message || 'Something went wrong.', true, state.url || null);
+        showUpsell(state);
         break;
       default:
         showStatus('');

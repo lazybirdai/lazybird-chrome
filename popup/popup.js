@@ -2,7 +2,7 @@
 // speed, MP3 download of the selection, and sign-out.
 
 import { getSettings, setSettings } from '../lib/storage.js';
-import { getMe, listVoices, findVoiceAvatar, generateSpeech, DEFAULT_VOICE, PRICING_URL } from '../lib/api.js';
+import { getMe, listVoices, findVoiceAvatar, generateSpeech, DEFAULT_VOICE, READER_CHECKOUT_URL } from '../lib/api.js';
 import { splitIntoChunks } from '../lib/chunks.js';
 import { mountConnect } from '../lib/connect.js';
 
@@ -48,18 +48,31 @@ async function activeTab() {
 }
 
 /** Shows an error (string or Error) in the element. Adds a plans link for out-of-credits. */
+/** The Reader upsell card, for people who are out of free credits or free listening time. */
+function showUpsell(err) {
+  const card = $('upsell');
+  const plans = !!err && (err.code === 'credits' || err.code === 'listening');
+  card.hidden = !plans;
+  if (!plans) return;
+  $('upsell-title').textContent = err.code === 'listening'
+    ? "You've used your free listening time."
+    : "You've used your free credits.";
+  $('upsell-link').href = READER_CHECKOUT_URL;
+}
+
 function setError(id, err) {
   const el = $(id);
   el.textContent = '';
+  if (id === 'error') showUpsell(err);
   if (!err) {
     el.hidden = true;
     return;
   }
   el.append(typeof err === 'string' ? err : err.message);
-  if (err.code === 'credits') {
+  if (err.code === 'credits' || err.code === 'listening') {
     el.append(' ');
     const a = document.createElement('a');
-    a.href = PRICING_URL + '?utm_source=chrome-extension';
+    a.href = READER_CHECKOUT_URL;
     a.target = '_blank';
     a.rel = 'noopener';
     a.textContent = 'See plans';
