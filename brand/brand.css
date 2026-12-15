@@ -119,3 +119,8 @@ kbd {
   background: #fff; color: var(--ink-strong); border: 1px solid var(--line-strong); border-bottom-width: 3px;
   font: 700 13px/1.35 var(--font);
 }
+
+/* "or" between the lazybird.app sign-in and the email code. */
+.or-divider { display: flex; align-items: center; gap: 10px; color: var(--muted, #6b7280); font-size: 12px; }
+.or-divider::before, .or-divider::after { content: ""; flex: 1; height: 1px; background: var(--line, #e5e7eb); }
+.center { text-align: center; }

@@ -44,8 +44,11 @@ function avatarNode(v, cls) {
   return span;
 }
 
+let current = 'signin';
+
 /** One screen at a time. Everything playing stops when the screen changes. */
 function show(name) {
+  current = name;
   stopTake();
   clearCoach();
   document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.dataset.screen !== name; });
@@ -62,11 +65,13 @@ async function finish() {
 
 // Sign in
 
-function onSignedIn() {
+function onSignedIn(_apiKey, { via } = {}) {
   $('connect').hidden = true;
   $('signed-in').hidden = false;
   $('signin-next').disabled = false;
   loadAvatars().catch(() => {});
+  // Back from lazybird.app: the person already did the work there, so the tour goes on.
+  if (via === 'web' && current === 'signin') setTimeout(() => show('purpose'), 900);
 }
 
 async function loadAvatars() {

@@ -3,12 +3,13 @@
 
 import { getSettings, setSettings, getApiKey, setApiKey, getDeviceId } from './lib/storage.js';
 import { DOC_ORIGINS } from './lib/docs.js';
-import { DEFAULT_VOICE } from './lib/api.js';
+import { DEFAULT_VOICE, getMe } from './lib/api.js';
+import { webSignInUrl, isTrustedSender, looksLikeApiKey } from './lib/web-signin.js';
 
 const OFFSCREEN_PATH = 'offscreen/offscreen.html';
 const MENU_SELECTION = 'lb-read-selection';
 const MENU_PAGE = 'lb-read-page';
-const SIGN_IN_MESSAGE = 'Sign in first: open the Lazybird toolbar icon and enter your email.';
+const SIGN_IN_MESSAGE = 'Sign in first: click the Lazybird icon in the toolbar.';
 
 chrome.runtime.onInstalled.addListener((details) => {
   chrome.contextMenus.removeAll(() => {
@@ -372,6 +373,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return respond(readText(msg.text, msg.title, sender.tab));
     case 'lb-get-state':
       return respond(chrome.storage.session.get('lbState').then((s) => s.lbState || { status: 'idle' }));
+    case 'lb-web-signin':
+      // Popup or welcome page: sign in on lazybird.app. The popup passes the tab to come back to.
+      return respond(startWebSignIn(msg.returnTabId ?? sender.tab?.id ?? null));
     case 'lb-sign-out':
       return respond(
         (async () => {
@@ -381,6 +385,69 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         })()
       );
     default:
+      return false;
+  }
+});
+
+// ---- Sign-in through lazybird.app (see lib/web-signin.js) ----
+
+/** Opens the website's sign-in for this extension, and remembers where to come back to. */
+async function startWebSignIn(returnTabId) {
+  const tab = await chrome.tabs.create({ url: webSignInUrl(chrome.runtime.id) });
+  await chrome.storage.session.set({ webSignIn: { connectTabId: tab.id, returnTabId } });
+  return { tabId: tab.id };
+}
+
+/** After the key is stored: back to the tab sign-in started from, closing the sign-in tab. */
+async function finishWebSignIn(senderTabId) {
+  const { webSignIn } = await chrome.storage.session.get('webSignIn');
+  await chrome.storage.session.remove('webSignIn');
+  // Only a tab we opened is closed; a sign-in page someone opened themselves stays, showing success.
+  if (!webSignIn || senderTabId == null || webSignIn.connectTabId !== senderTabId) return;
+  await new Promise((resolve) => setTimeout(resolve, 1200)); // the page's "signed in" shows first
+  if (webSignIn.returnTabId != null) {
+    try {
+      const back = await chrome.tabs.update(webSignIn.returnTabId, { active: true });
+      await chrome.windows.update(back.windowId, { focused: true });
+    } catch {
+      // That tab was closed meanwhile: stay where we are.
+    }
+  }
+  try {
+    await chrome.tabs.remove(senderTabId);
+  } catch {
+    // Already closed.
+  }
+}
+
+/** Checks a key from the website with the API, then keeps it like any other sign-in. */
+async function acceptWebKey(apiKey) {
+  if (!looksLikeApiKey(apiKey)) throw new Error('That is not a Lazybird API key.');
+  await getMe(apiKey); // throws when Lazybird doesn't accept it
+  await setApiKey(apiKey);
+}
+
+chrome.runtime.onMessageExternal.addListener((msg, sender, sendResponse) => {
+  // The manifest already limits who can call; this is the second lock.
+  if (!isTrustedSender(sender)) {
+    sendResponse({ ok: false, error: 'untrusted' });
+    return false;
+  }
+  switch (msg?.type) {
+    case 'lazybird:ping':
+      sendResponse({ ok: true, version: chrome.runtime.getManifest().version });
+      return false;
+    case 'lazybird:connect':
+      acceptWebKey(msg.apiKey).then(
+        () => {
+          sendResponse({ ok: true });
+          finishWebSignIn(sender.tab?.id ?? null);
+        },
+        (err) => sendResponse({ ok: false, error: err.message || String(err) })
+      );
+      return true;
+    default:
+      sendResponse({ ok: false, error: 'unknown' });
       return false;
   }
 });

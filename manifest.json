@@ -33,6 +33,12 @@
   "host_permissions": [
     "https://api.lazybird.app/*"
   ],
+  "externally_connectable": {
+    "matches": [
+      "https://www.lazybird.app/*",
+      "https://lazybird.app/*"
+    ]
+  },
   "web_accessible_resources": [
     {
       "resources": [

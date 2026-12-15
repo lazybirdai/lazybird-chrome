@@ -23,13 +23,16 @@
       <section id="connect" class="stack" hidden>
         <div>
           <h2 class="title">Sign in to Lazybird</h2>
-          <p class="muted lead">We email you a 6-digit code. No password.</p>
+          <p class="muted lead">Use Google, Microsoft or your email on lazybird.app. New here? It makes your free account.</p>
         </div>
+        <button id="web-signin" class="btn primary block" type="button">Sign in with lazybird.app</button>
+        <p id="web-signin-hint" class="muted small" hidden>Finish signing in on the lazybird.app tab. This comes back by itself.</p>
+        <div class="or-divider" id="email-divider"><span>or get a code by email</span></div>
         <form id="email-form" class="stack">
           <label class="field">Email
             <input id="email" type="email" autocomplete="email" required placeholder="you@example.com" />
           </label>
-          <button id="email-button" class="btn primary block" type="submit">Send sign-in code</button>
+          <button id="email-button" class="btn secondary block" type="submit">Send sign-in code</button>
         </form>
         <form id="code-form" class="stack" hidden>
           <p id="code-sent" class="muted small"></p>

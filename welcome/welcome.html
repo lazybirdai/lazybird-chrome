@@ -20,11 +20,15 @@
         <p class="sub">Sign in or create your account.</p>
         <div class="panel narrow">
           <div id="connect" class="stack">
+            <button id="web-signin" class="btn primary block lg" type="button">Sign in with lazybird.app</button>
+            <p class="muted small center">Google, Microsoft or email. New to Lazybird? It makes your free account.</p>
+            <p id="web-signin-hint" class="muted small center" hidden>Finish signing in on the lazybird.app tab. This page moves on by itself.</p>
+            <div class="or-divider" id="email-divider"><span>or get a code by email</span></div>
             <form id="email-form" class="form-row">
               <label class="field grow">Email
                 <input id="email" type="email" autocomplete="email" required placeholder="you@example.com" />
               </label>
-              <button id="email-button" class="btn primary" type="submit">Send sign-in code</button>
+              <button id="email-button" class="btn secondary" type="submit">Send sign-in code</button>
             </form>
             <form id="code-form" class="stack" hidden>
               <p id="code-sent" class="muted small"></p>

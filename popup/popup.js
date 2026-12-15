@@ -163,6 +163,7 @@ const connect = mountConnect($('connect'), {
     setError('error', null);
     await start();
   },
+  returnToActiveTab: true,
 });
 
 async function init() {
