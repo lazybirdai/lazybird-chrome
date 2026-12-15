@@ -1,23 +1,26 @@
-# Chrome Web Store listing: Lazybird: AI Text to Speech Reader
+# Chrome Web Store listing: Lazybird: Natural AI Voice Reader
 
 Version: 1.0.0 · Package: `store/lazybird-chrome-1.0.0.zip` · Icon: `store/icon-128.png` · Promo tile: `store/promo-440x280.png` · Screenshots: `store/screenshots/` (1280×800)
 
-## Name (34 characters, limit 75)
+## Name (33 characters, limit 75)
 
-Lazybird: AI Text to Speech Reader
+Lazybird: Natural AI Voice Reader
 
-## Short summary (118 characters, limit 132)
+## Short summary (113 characters, limit 132)
 
-Read selected text or any web page aloud in realistic AI voices, with a mini player, speed control and a voice picker.
+Natural, lifelike AI voices for any article, PDF or selection, with a mini player, speed control and 500+ voices.
 
 ## Long description
 
-Lazybird reads text aloud in realistic AI voices. Select a paragraph, or open an article, and listen while you work.
+Lazybird reads the web aloud in natural, lifelike AI voices. Select a paragraph, or open an article, and hear it in a voice that sounds human, not like a default screen reader.
 
+- 500+ natural voices: warm narrators, bright hosts, calm storytellers and more, in many accents and languages. Preview them and pick the one you like.
 - Read selected text: select text, then right-click and choose "Read with Lazybird", or press Alt+Shift+L.
 - Read a whole page: with nothing selected, Alt+Shift+L reads the page's main content. Navigation, ads, footers and sidebars are skipped. One read covers up to 20,000 characters.
-- Mini player on the page: play, pause, skip back and forward by part, change speed from 0.75× to 2×, drag it anywhere and close it. Press Alt+Shift+Y to play or pause from the keyboard.
-- Voice picker: browse the Lazybird voice library, search by name, accent or style, preview a voice and pick the one you like.
+- Mini player on the page: play, pause, skip back and forward by part, change speed from 0.75× to 3×, drag it anywhere and close it. Press Alt+Shift+Y to play or pause from the keyboard. Every word is highlighted as it is read.
+- Read PDFs: open a PDF in Chrome and press Read to hear it aloud with the words highlighted.
+- Read Google Docs: Read page listens to the whole document.
+- Select text on any page to get a small Listen button next to it.
 - Download an MP3 of the selected text (up to 5,000 characters).
 - Sign in with the email code we send you, or paste an API key from your Lazybird account.
 
@@ -41,7 +44,7 @@ English
 
 ## Single-purpose statement
 
-Read selected text, or the main content of the current web page, aloud with Lazybird AI voices.
+Read selected text, or the main content of the current web page, aloud in Lazybird's natural AI voices.
 
 ## Permission justifications
 

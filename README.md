@@ -1,6 +1,6 @@
-# Lazybird: AI Text to Speech Reader (Chrome extension)
+# Lazybird: Natural AI Voice Reader (Chrome extension)
 
-Read selected text, or the main content of any web page, aloud in realistic Lazybird AI voices. Manifest V3, plain JavaScript, HTML and CSS: no build step and no frameworks.
+Read selected text, or the main content of any web page, aloud in natural, lifelike Lazybird AI voices. Manifest V3, plain JavaScript, HTML and CSS: no build step and no frameworks.
 
 ## Install (from source)
 

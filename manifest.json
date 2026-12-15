@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Lazybird: AI Text to Speech Reader",
+  "name": "Lazybird: Natural AI Voice Reader",
   "short_name": "Lazybird",
   "version": "1.0.0",
-  "description": "Read any selected text or web page aloud in natural AI voices, with a mini player on the page.",
+  "description": "Natural, lifelike AI voices for any article, PDF or selection, with a mini player, speed control and 500+ voices.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
