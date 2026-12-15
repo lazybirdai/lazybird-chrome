@@ -207,6 +207,8 @@ a { color: var(--primary); }
 .paywall-x { position: absolute; top: 16px; right: 16px; }
 .paywall-title { margin: 0; font-size: 30px; line-height: 1.15; font-weight: 800; color: var(--ink-strong); letter-spacing: -0.01em; }
 .paywall-card .sub { margin: 0; font-size: 15px; }
+.eyebrow { display: flex; align-items: center; gap: 8px; }
+.trial-badge { display: inline-block; padding: 2px 9px; border-radius: 999px; background: rgba(179, 38, 11, 0.1); color: var(--danger); font-size: 11px; font-weight: 800; letter-spacing: 0.02em; text-transform: none; }
 .perks { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; color: var(--ink-strong); font-weight: 600; }
 .perks li::before { content: "✓"; color: var(--primary); font-weight: 800; margin-right: 10px; }
 .period { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }

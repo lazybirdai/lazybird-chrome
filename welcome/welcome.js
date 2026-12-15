@@ -324,8 +324,8 @@ async function openPaywallIfFree() {
 function setPeriod(period) {
   document.querySelectorAll('.period-opt').forEach((o) => o.classList.toggle('on', o.dataset.period === period));
   $('paywall-fine').textContent = period === 'yearly'
-    ? '$72.00 a year, renews until you cancel.'
-    : '$9.00 a month, renews until you cancel.';
+    ? 'Free for 7 days, then $72.00 a year until you cancel. The free days unlock listening; voiceover characters come with the first payment.'
+    : 'Free for 7 days, then $9.00 a month until you cancel. The free days unlock listening; voiceover characters come with the first payment.';
 }
 
 // Wiring
