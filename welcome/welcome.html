@@ -150,7 +150,57 @@
         <button id="pin-next" class="btn primary lg" type="button">Continue</button>
       </section>
 
-      <!-- 5. First thing to read -->
+      <!-- 5. Reader offer: a step of its own, Free listeners only. The price card follows the app's paywall. -->
+      <section class="screen offer" data-screen="offer" hidden>
+        <div class="offer-head">
+          <p class="eyebrow">Lazybird Reader</p>
+          <h1 class="title">Listen to everything you read.</h1>
+          <p class="sub" id="offer-sub">Books, PDFs, articles and notes, read by Elyssia.</p>
+        </div>
+        <div class="offer-card">
+          <div class="offer-left">
+            <div class="offer-voice">
+              <span id="offer-avatar"></span>
+              <span class="offer-voice-text">
+                <strong id="offer-voice-name">Elyssia</strong>
+                <span class="offer-voice-meta"><span id="offer-voice-speed">1×</span> reading speed</span>
+              </span>
+            </div>
+            <ul class="perks">
+              <li>Unlimited listening</li>
+              <li>100,000 voiceover characters a month</li>
+              <li>500+ natural voices</li>
+              <li>PDFs, ebooks, links and scans</li>
+              <li>Your library on phone and web</li>
+            </ul>
+          </div>
+          <div class="offer-right">
+            <div class="period-switch" role="radiogroup" aria-label="Billing period">
+              <button type="button" class="period-btn" data-period="monthly" role="radio" aria-checked="false">Monthly</button>
+              <button type="button" class="period-btn on" data-period="yearly" role="radio" aria-checked="true">Yearly</button>
+            </div>
+            <div class="plan-card" aria-label="Reader plan">
+              <span class="plan-radio" aria-hidden="true"></span>
+              <span class="plan-info">
+                <span class="plan-name">Reader<span class="plan-trial" id="offer-trial-badge" hidden>7 days free</span></span>
+                <span class="plan-desc">Mostly listening</span>
+              </span>
+              <span class="plan-price">
+                <span class="plan-amount" id="offer-price">$72.00 <small>/yr</small></span>
+                <span class="plan-per" id="offer-per">$6.00 /mo</span>
+              </span>
+            </div>
+            <a id="offer-cta" class="btn primary lg block" href="#" target="_blank" rel="noopener">Try 7 days free</a>
+            <p class="fine" id="offer-fine"></p>
+          </div>
+        </div>
+        <div class="offer-foot">
+          <button id="offer-not-now" class="btn secondary lg" type="button">Not now</button>
+          <p class="offer-legal"><a href="https://www.lazybird.app/terms" target="_blank" rel="noopener">Terms</a> · <a href="https://www.lazybird.app/privacy" target="_blank" rel="noopener">Privacy</a></p>
+        </div>
+      </section>
+
+      <!-- 6. First thing to read -->
       <section class="screen" data-screen="first" hidden>
         <h1 class="title" id="first-title">What should we read first?</h1>
         <p class="sub">Try the sample below, or select text on any page and press the shortcut.</p>
@@ -181,30 +231,6 @@
         <button id="done-close" class="btn primary lg" type="button">Close</button>
       </section>
     </main>
-
-    <!-- Reader upsell for Free accounts, after the first step appears. Closable with X. -->
-    <div id="paywall" class="paywall" role="dialog" aria-modal="true" aria-label="Reader plan" hidden>
-      <div class="paywall-card">
-        <button id="paywall-close" class="icon-btn paywall-x" type="button" aria-label="Close">×</button>
-        <p class="eyebrow">Lazybird Reader<span class="trial-badge">7 days free</span></p>
-        <h2 class="paywall-title">Listen to everything you read.</h2>
-        <p class="sub">Books, PDFs, articles and notes, in voices that sound human.</p>
-        <ul class="perks">
-          <li>Unlimited listening</li>
-          <li>500+ natural voices</li>
-          <li>PDFs, ebooks, links and scans</li>
-          <li>Your library on phone and web</li>
-        </ul>
-        <div class="period" role="radiogroup" aria-label="Billing period">
-          <label class="period-opt on" data-period="yearly"><input type="radio" name="period" value="yearly" checked />
-            <span class="period-name">Yearly</span><span class="period-price">$6.00 /mo</span><small>$72.00 a year</small></label>
-          <label class="period-opt" data-period="monthly"><input type="radio" name="period" value="monthly" />
-            <span class="period-name">Monthly</span><span class="period-price">$9.00 /mo</span><small>billed monthly</small></label>
-        </div>
-        <a id="paywall-cta" class="btn primary lg block" href="#" target="_blank" rel="noopener">Try 7 days free</a>
-        <p class="fine" id="paywall-fine">Free for 7 days, then $72.00 a year until you cancel. The free days unlock listening; voiceover characters come with the first payment.</p>
-      </div>
-    </div>
 
     <script src="../content/highlight.js"></script>
     <script type="module" src="welcome.js"></script>

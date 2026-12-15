@@ -1,10 +1,11 @@
 // Onboarding, one stepped page: sign in, purpose, then either a voiceover voice pick (and finish),
 // or the listener welcome (spoken by Elyssia from bundled audio, with word highlight). The welcome
-// makes no API calls. Then pin the toolbar, a sample article with Listen, and a Reader offer for Free accounts.
+// makes no API calls. Then pin the toolbar, a Reader offer for Free accounts (a step of its own, like the
+// app's paywall), and a sample article with Listen.
 
 import { getSettings, setSettings, getApiKey } from '../lib/storage.js';
 import { mountConnect } from '../lib/connect.js';
-import { listVoices, getMe, READER_CHECKOUT_URL } from '../lib/api.js';
+import { listVoices, getMe, readerCheckoutUrl } from '../lib/api.js';
 
 const $ = (id) => document.getElementById(id);
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2, 2.5, 3];
@@ -21,7 +22,8 @@ let speed = 1;
 let phase = 'idle';
 let activeStop = null; // stops the take that is playing
 let previewAudio = null;
-let paywallChecked = false;
+let mePromise = null; // /me, prefetched as the pin step opens
+let me = null; // the account, for the Reader offer
 let sampleState = null;
 
 const voiceById = (id) => data.voices.find((v) => v.id === id);
@@ -48,10 +50,9 @@ function show(name) {
   clearCoach();
   document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.dataset.screen !== name; });
   $('skip').hidden = name === 'done';
-  if (name === 'first') {
-    $('first-title').textContent = `What should ${voice.name} read first?`;
-    openPaywallIfFree();
-  }
+  if (name === 'pin') prefetchMe();
+  if (name === 'offer') renderOffer();
+  if (name === 'first') $('first-title').textContent = `What should ${voice.name} read first?`;
 }
 
 async function finish() {
@@ -306,26 +307,64 @@ function showSampleState(s) {
   }
 }
 
-// Reader offer (Free accounts only)
+// Reader offer: a step of its own between pin and the first read, Free listeners only. The plan card
+// follows the app's paywall: one Reader plan, yearly first, the trial only when checkout gives it
+// (readerTrialDays from /me; otherwise "Subscribe" and the plain renewal line).
 
-async function openPaywallIfFree() {
-  if (paywallChecked) return;
-  paywallChecked = true;
+let offerPeriod = 'yearly';
+
+async function fetchMe() {
   const apiKey = await getApiKey();
-  if (!apiKey) return;
+  if (!apiKey) return null;
   try {
-    const me = await getMe(apiKey);
-    if (me.plan && me.plan.tier === 'free') $('paywall').hidden = false;
+    return await getMe(apiKey);
   } catch {
-    // Offline or signed out: no offer.
+    return null; // Offline or signed out: no offer.
   }
 }
 
-function setPeriod(period) {
-  document.querySelectorAll('.period-opt').forEach((o) => o.classList.toggle('on', o.dataset.period === period));
-  $('paywall-fine').textContent = period === 'yearly'
-    ? 'Free for 7 days, then $72.00 a year until you cancel. The free days unlock listening; voiceover characters come with the first payment.'
-    : 'Free for 7 days, then $9.00 a month until you cancel. The free days unlock listening; voiceover characters come with the first payment.';
+function prefetchMe() {
+  if (!mePromise) mePromise = fetchMe().then((m) => { me = m; return m; });
+  return mePromise;
+}
+
+function renderOffer() {
+  const trialDays = me && me.readerTrialDays;
+  const trial = typeof trialDays === 'number' && trialDays > 0;
+  $('offer-sub').textContent = `Books, PDFs, articles and notes, read by ${voice.name}.`;
+  const avatar = $('offer-avatar');
+  avatar.replaceChildren(avatarNode(voice, 'avatar'));
+  $('offer-voice-name').textContent = voice.name;
+  $('offer-voice-speed').textContent = `${speed}×`;
+  const badge = $('offer-trial-badge');
+  badge.hidden = !trial;
+  if (trial) badge.textContent = `${trialDays} days free`;
+  setOfferPeriod('yearly');
+}
+
+function setOfferPeriod(period) {
+  offerPeriod = period;
+  const yearly = period === 'yearly';
+  document.querySelectorAll('.period-btn').forEach((b) => {
+    const on = b.dataset.period === period;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', String(on));
+  });
+  const trialDays = me && me.readerTrialDays;
+  const trial = typeof trialDays === 'number' && trialDays > 0;
+  $('offer-price').innerHTML = yearly ? '$72.00 <small>/yr</small>' : '$9.00 <small>/mo</small>';
+  $('offer-per').textContent = yearly ? '$6.00 /mo' : '';
+  $('offer-cta').textContent = trial ? `Try ${trialDays} days free` : 'Subscribe';
+  $('offer-cta').href = readerCheckoutUrl(period);
+  $('offer-fine').textContent = trial
+    ? `Free for ${trialDays} days, then ${yearly ? '$72.00 a year' : '$9.00 a month'} until you cancel. The free days unlock listening; voiceover characters come with the first payment.`
+    : `${yearly ? '$72.00 a year' : '$9.00 a month'}, renews until you cancel.`;
+}
+
+/** After pin: Free accounts get the Reader offer step, everyone else goes on to the first read. */
+async function afterPin() {
+  const account = await prefetchMe();
+  show(account && account.plan && account.plan.tier === 'free' ? 'offer' : 'first');
 }
 
 // Wiring
@@ -337,7 +376,6 @@ async function init() {
   speed = settings.speed || 1;
   $('speed-chip').textContent = `${speed}×`;
   voice = voiceById('tgJ2Hes6DauwTg8kFrRPLN') || data.voices[0];
-  $('paywall-cta').href = READER_CHECKOUT_URL;
 
   mountConnect($('connect'), { onSignedIn });
   if (await getApiKey()) onSignedIn();
@@ -369,7 +407,7 @@ async function init() {
   });
   $('stage-next').addEventListener('click', () => show('pin'));
 
-  $('pin-next').addEventListener('click', () => show('first'));
+  $('pin-next').addEventListener('click', afterPin);
   $('first-next').addEventListener('click', () => finish());
 
   $('sample-listen').addEventListener('click', () => {
@@ -392,10 +430,12 @@ async function init() {
   });
   chrome.runtime.sendMessage({ type: 'lb-get-state' }).then(showSampleState).catch(() => {});
 
-  $('paywall-close').addEventListener('click', () => { $('paywall').hidden = true; });
-  document.querySelectorAll('.period-opt').forEach((o) => {
-    o.addEventListener('click', () => setPeriod(o.dataset.period));
+  document.querySelectorAll('.period-btn').forEach((b) => {
+    b.addEventListener('click', () => setOfferPeriod(b.dataset.period));
   });
+  // The CTA opens checkout in a new tab and moves onboarding on to the first read.
+  $('offer-cta').addEventListener('click', () => show('first'));
+  $('offer-not-now').addEventListener('click', () => show('first'));
 
   $('done-close').addEventListener('click', () => window.close());
   show('signin');

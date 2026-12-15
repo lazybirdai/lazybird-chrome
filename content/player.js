@@ -144,7 +144,7 @@
       a.href = link;
       a.target = '_blank';
       a.rel = 'noopener';
-      a.textContent = link.includes('pricing') ? 'See plans' : 'Open Lazybird';
+      a.textContent = link.includes('plan=reader') ? 'See plans' : 'Open Lazybird';
       status.append(a);
     }
   }
