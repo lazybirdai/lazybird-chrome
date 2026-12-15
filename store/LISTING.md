@@ -22,7 +22,7 @@ Lazybird reads the web aloud in natural, lifelike AI voices. Select a paragraph,
 - Read Google Docs: Read page listens to the whole document.
 - Select text on any page to get a small Listen button next to it.
 - Download an MP3 of the selected text (up to 5,000 characters).
-- Sign in with the email code we send you, or paste an API key from your Lazybird account.
+- Sign in with Google or email on lazybird.app (new accounts are free), or with an email code or API key.
 
 Lazybird is free to start, with no credit card needed. Paid plans add more credits and commercial usage rights.
 
@@ -32,7 +32,7 @@ Made by Lazybird. Website: https://www.lazybird.app
 
 ## Category
 
-**Recommended: Productivity.** The extension is a tool for getting work done: it turns the text you pick into audio you can listen to while you read, review or multitask. Lazybird's users are creators, educators and teams, and "Productivity" matches how the product is used.
+**Chosen: Tools (under the Productivity group; the store has no selectable "Productivity" option).** The extension is a tool for getting work done: it turns the text you pick into audio you can listen to while you read, review or multitask. Lazybird's users are creators, educators and teams, and "Productivity" matches how the product is used.
 
 Alternatives considered:
 - **Accessibility**: fits the reading-aid use, but the extension is not a dedicated accessibility product, and the category may draw a closer review.
