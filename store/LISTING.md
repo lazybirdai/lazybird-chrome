@@ -1,6 +1,6 @@
 # Chrome Web Store listing: Lazybird: Natural AI Voice Reader
 
-Version: 1.0.0 · Package: `store/lazybird-chrome-1.0.0.zip` · Icon: `store/icon-128.png` · Promo tile: `store/promo-440x280.png` · Screenshots: `store/screenshots/` (1280×800)
+Version: 1.0.1 · Package: `store/lazybird-chrome-1.0.1.zip` · Icon: `store/icon-128.png` · Promo tile: `store/promo-440x280.png` · Screenshots: `store/screenshots/` (1280×800)
 
 ## Name (33 characters, limit 75)
 

@@ -51,10 +51,10 @@ The end-to-end checks were run in a throwaway Chromium profile with a test accou
 
 ## Store package
 
-`store/` holds the Chrome Web Store listing text (`LISTING.md`), the 1280×800 screenshots, the 440×280 promo tile, the 128 px icon, and `lazybird-chrome-1.0.0.zip`. Rebuild the zip from a clean checkout:
+`store/` holds the Chrome Web Store listing text (`LISTING.md`), the 1280×800 screenshots, the 440×280 promo tile, the 128 px icon, and `lazybird-chrome-1.0.1.zip`. Rebuild the zip from a clean checkout:
 
 ```
-git archive --format=zip -o store/lazybird-chrome-1.0.0.zip HEAD manifest.json background.js lib offscreen content popup welcome icons
+git archive --format=zip -o store/lazybird-chrome-1.0.1.zip HEAD manifest.json background.js lib offscreen content popup reader welcome icons fonts brand LICENSE
 ```
 
 ## Licence

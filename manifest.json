@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Lazybird: Natural AI Voice Reader",
   "short_name": "Lazybird",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Natural, lifelike AI voices for any article, PDF or selection, with a mini player, speed control and 500+ voices.",
   "icons": {
     "16": "icons/icon-16.png",

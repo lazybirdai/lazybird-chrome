@@ -100,6 +100,13 @@ function extractText(scope) {
   // 3. Copy the region, drop the skipped parts, and keep one line per block.
   const clone = root.cloneNode(true);
   clone.querySelectorAll(SKIP).forEach((n) => n.remove());
+  // A list made of links to this same page is its table of contents: a menu, not something to read.
+  const toHere = (a) => a.hash && a.origin === location.origin && a.pathname === location.pathname;
+  clone.querySelectorAll('ul, ol').forEach((list) => {
+    const links = [...list.querySelectorAll('a[href]')].filter(toHere);
+    const linked = links.reduce((sum, a) => sum + textLen(a), 0);
+    if (links.length > 1 && linked >= textLen(list) * 0.8) list.remove();
+  });
   const BLOCK = new Set([
     'P', 'DIV', 'SECTION', 'ARTICLE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI', 'UL', 'OL',
     'BLOCKQUOTE', 'PRE', 'DD', 'DT', 'DL', 'TR', 'TD', 'TH', 'FIGCAPTION', 'BR',
@@ -123,10 +130,11 @@ function extractText(scope) {
   }
   // Stop at reference-style sections (Wikipedia and similar): they're read as noise.
   const END_SECTIONS = /^(see also|references|external links|further reading|notes|bibliography|sources)$/i;
+  const CONTENTS_LABEL = /^(on this page|in this article|table of contents|contents)\s*[+:]?$/i;
   const lines = out
     .split('\n')
     .map((line) => line.replace(/\s+/g, ' ').trim())
-    .filter((line) => line.length > 1);
+    .filter((line) => line.length > 1 && !CONTENTS_LABEL.test(line));
   const cutAt = lines.findIndex((line, i) => i > 0 && line.length < 30 && END_SECTIONS.test(line));
   let text = (cutAt > 0 ? lines.slice(0, cutAt) : lines).join('\n');
   if (text.length > MAX) {

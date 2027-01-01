@@ -33,7 +33,8 @@ function report(status) {
     state = {
       status: status || (audio.paused ? 'paused' : 'playing'),
       index: session.index,
-      total: session.blocks.length,
+      // While the text is still being prepared, only the parts so far are known.
+      total: Math.max(session.blocks.length, session.index + 1),
       complete: session.complete,
       rate: session.rate,
       title: session.title,
@@ -105,6 +106,12 @@ let userPaused = false;
 async function playChunk(i) {
   const s = session;
   if (!s) return;
+  if (s.complete && i >= s.blocks.length) {
+    // That was the last part.
+    endSession();
+    report('done');
+    return;
+  }
   s.index = Math.max(0, i);
   s.current = null;
   s.lastWord = -2;
